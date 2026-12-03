@@ -1,0 +1,14 @@
+[
+  {
+    "@context": "https://schema.org/DigitalAssetLinks",
+    "userVerificationRequired": false,
+    "relation": "delegate_permission/common.handle_all_urls",
+    "target": {
+      "namespace": "android",
+      "package_name": "in.tshortner.t_player",
+      "sha256_cert_fingerprints": [
+        "68:C7:60:A2:EC:60:DD:C2:36:41:3C:66:2D:4F:76:ED:58:68:48:FC:91:32:6F:ED:B2:0F:17:CC:61:17:C3:41"
+      ]
+    }
+  }
+]
