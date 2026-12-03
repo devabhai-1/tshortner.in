@@ -1,0 +1,208 @@
+.wrap {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  background: radial-gradient(1200px 600px at 50% -10%, #1e2547 0%, #0f0f1e 55%);
+  color: #fff;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.box {
+  width: 100%;
+  max-width: 420px;
+  background: rgba(26, 26, 46, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 22px 20px 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.brandDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0084ff, #00bcd4);
+  box-shadow: 0 0 12px rgba(0, 132, 255, 0.7);
+}
+
+.sub {
+  margin: 6px 0 18px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.adSlot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0b0b18;
+}
+
+.adSlot iframe,
+.adIframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.adMedia {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.adPlaceholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+}
+
+.adBadge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #00bcd4;
+  border: 1px solid rgba(0, 188, 212, 0.4);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.timer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 14px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.timerNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(0, 132, 255, 0.14);
+  border: 1px solid rgba(0, 132, 255, 0.45);
+  font-size: 18px;
+  font-weight: 800;
+  color: #4db4ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.cta {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0084ff, #00b0ff);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: 0 10px 24px rgba(0, 132, 255, 0.35);
+}
+
+.cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px rgba(0, 132, 255, 0.45);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 2px 0 4px;
+}
+
+.optBtn {
+  padding: 13px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+}
+
+.optBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.optPrimary {
+  background: linear-gradient(135deg, #0084ff, #00b0ff);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(0, 132, 255, 0.35);
+}
+.optPrimary:hover { transform: translateY(-1px); }
+
+.optSecondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.optSecondary:hover { background: rgba(255, 255, 255, 0.14); }
+
+.videoArea {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.videoTag {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.foot {
+  margin-top: 14px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  word-break: break-all;
+}
+
+.footSmall {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.38);
+}

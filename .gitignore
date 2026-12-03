@@ -9,6 +9,8 @@ dist-ssr/
 .env.local
 .env.production
 .env.development
+# Cloudflare R2 S3 credentials
+r2.env
 
 # Editor directories and files
 .vscode/*
@@ -37,3 +39,4 @@ coverage/
 # Build outputs
 build/
 .cache/
+r2dbg

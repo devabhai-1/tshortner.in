@@ -1,0 +1,7 @@
+{
+  "src": "https://40b78da742787e43b35635b5d3cc2942.r2.cloudflarestorage.com/tshortner/reward-ad/reward.html?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=2539c3145a757ae45a715ddc13fcd0e5%2F20261202%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261202T085114Z&X-Amz-SignedHeaders=host&X-Amz-Expires=604800&X-Amz-Signature=410d9d4713de8a6976a117345d36a798b14e33b71183a06287ffc99a8687f305",
+  "kind": "iframe",
+  "waitSeconds": 7,
+  "label": "Reward Ad",
+  "note": "R2 presigned (7d). Public Dev URL enable karo, phir src ko public URL se replace karo."
+}

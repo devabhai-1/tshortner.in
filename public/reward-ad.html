@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reward</title>
+<style>
+  body{margin:0;background:#0f0f1e;color:#fff;font-family:system-ui,-apple-system,sans-serif;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+  .label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#00bcd4;margin-bottom:8px}
+  .ad{width:100%;max-width:640px;padding:12px;text-align:center}
+</style>
+
+<!-- Ad Manager (GPT) — TShortner reward ad -->
+<script async src="https://securepubads.g.doubleclick.net/tag/js/gpt.js" crossorigin="anonymous"></script>
+<script>
+  window.googletag = window.googletag || { cmd: [] };
+  googletag.cmd.push(function () {
+    googletag
+      .defineSlot(
+        "/23297333544/Tshortner-player-ad",
+        [[400,300],[640,480],"fluid"],
+        "gpt-reward-0"
+      )
+      .addService(googletag.pubads());
+    googletag.enableServices();
+  });
+</script>
+</head>
+<body>
+  <div class="label">Advertisement</div>
+  <div class="ad">
+    <div id="gpt-reward-0" style="min-height:300px">
+      <script>googletag.cmd.push(function () { googletag.display('gpt-reward-0'); });</script>
+    </div>
+  </div>
+</body>
+</html>

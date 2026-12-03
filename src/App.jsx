@@ -8,6 +8,8 @@ import ErrorBoundary from './components/ErrorBoundary'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import VideoPlayer from './pages/VideoPlayer'
+import SDeepLink from './pages/SDeepLink'
 
 // Protected Pages
 import Dashboard from './pages/Dashboard'
@@ -37,6 +39,10 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        {/* Reward player — public deeplink */}
+        <Route path="/video/:id" element={<VideoPlayer />} />
+        {/* Deep link (tshortner.in/s/<id>) — app/OS shortcut yahi se player kholte hain */}
+        <Route path="/s/:id" element={<SDeepLink />} />
         {/* Shortner Legal & Static Pages */}
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
