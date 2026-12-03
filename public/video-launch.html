@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>TShortner — Open in T-Player</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html { font-size:16px; }
+    body {
+      min-height:100vh; min-height:100dvh;
+      display:flex; align-items:center; justify-content:center;
+      background:radial-gradient(1200px 600px at 50% -10%, #1e2547 0%, #0f0f1e 55%);
+      color:#fff; font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+      padding:20px 16px;
+    }
+    .box {
+      width:100%; max-width:380px; text-align:center;
+      background:rgba(26,26,46,.72); border:1px solid rgba(255,255,255,.08);
+      border-radius:20px; padding:28px 22px;
+      box-shadow:0 24px 60px rgba(0,0,0,.45);
+    }
+    .brand {
+      font-size:20px; font-weight:800; letter-spacing:.3px; margin-bottom:6px;
+    }
+    .brand span { color:#00bcd4; }
+    .msg { font-size:13px; color:rgba(255,255,255,.65); margin-bottom:20px; }
+    .btn {
+      display:block; width:100%; padding:14px 16px; margin-bottom:10px;
+      border:0; border-radius:12px; font-size:15px; font-weight:700;
+      cursor:pointer; text-decoration:none; color:#fff;
+      background:linear-gradient(135deg,#0084ff,#00b0ff);
+      box-shadow:0 10px 24px rgba(0,132,255,.35);
+      transition:transform .12s ease;
+    }
+    .btn:active { transform:scale(.98); }
+    .btn.secondary {
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.18);
+      box-shadow:none;
+    }
+    .sub { margin-top:14px; font-size:11px; line-height:1.5; color:rgba(255,255,255,.4); }
+    .sub a { color:#4db4ff; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="brand">T<span>Shortner</span></div>
+    <p class="msg" id="msg">T-Player app khul rahi hai…</p>
+
+    <button type="button" class="btn" id="btnOpen" aria-label="Open in T-Player app">
+      &#9654; Open in T-Player
+    </button>
+    <button type="button" class="btn secondary" id="btnTera" aria-label="Open in Terabox">
+      &#8599; Open in Terabox
+    </button>
+
+    <p class="sub">
+      Video T-Player app me khulti hai. App nahi hai?
+      <a href="https://tshortner.in/player/terms" id="linkAppStore">Play Store</a>
+      se download karo.
+    </p>
+  </div>
+
+  <script>
+    (function () {
+      var segs = location.pathname.split('/').filter(Boolean);
+      var id = segs.length ? segs[segs.length - 1] : '';
+      var appUrl = 'tshortner://video/' + encodeURIComponent(id);
+      var teraUrl = 'https://tera.cybernewhub.com/x/' + encodeURIComponent(id);
+
+      var msg = document.getElementById('msg');
+      var btnOpen = document.getElementById('btnOpen');
+      var btnTera = document.getElementById('btnTera');
+
+      function tryOpenApp() {
+        // Custom scheme: Android opens T-Player directly (in-app video, no web player).
+        try { window.location.href = appUrl; } catch (e) {}
+      }
+      btnOpen.addEventListener('click', tryOpenApp);
+      btnTera.addEventListener('click', function () { location.href = teraUrl; });
+
+      // Auto-open: agar app installed hai, page background me chala jayega.
+      setTimeout(tryOpenApp, 400);
+
+      // App nahi hai toh 6s baad message + Play Store link
+      setTimeout(function () {
+        if (!document.hidden && msg) {
+          msg.textContent = 'App khul nahi rahi. Neeche wale button se kholo.';
+        }
+      }, 6000);
+    })();
+  </script>
+</body>
+</html>
