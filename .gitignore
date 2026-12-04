@@ -40,3 +40,16 @@ coverage/
 build/
 .cache/
 r2dbg
+
+# T-Player app (app/) — build artifacts + signing secrets (NEVER commit)
+app/build/
+app/.dart_tool/
+app/.flutter-plugins-dependencies
+app/.idea/
+app/.android/
+app/.ios/
+app/android/key.jks
+app/android/key.properties
+app/gradle/
+app/app-debug.apk
+app/*.apk
