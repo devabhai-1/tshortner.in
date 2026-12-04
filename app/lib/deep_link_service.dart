@@ -57,7 +57,11 @@ class DeepLinkService {
   /// Resolve a video id to a playable URL.
   /// Primary: R2 mirror saved by the bot at `allLinks/<id>/r2/url`.
   /// Fallback: the original open.tshortner link (so the app never goes blank).
-  static Future<String?> resolvePlayableUrl(String id, {String? fallbackUrl}) async {
+  /// When [strict] is true (in-app search), only a real R2 mirror URL is
+  /// returned — otherwise null, since the Terabox HTML link is not playable.
+  static Future<String?> resolvePlayableUrl(
+      String id, {String? fallbackUrl, bool strict = false}) async {
+    String? r2Url;
     try {
       final r = await http
           .get(Uri.parse('$_fbBase/allLinks/$id/r2.json'))
@@ -65,13 +69,27 @@ class DeepLinkService {
       if (r.statusCode == 200) {
         final j = jsonDecode(r.body);
         final url = j is Map ? j['url'] : null;
-        if (url is String && url.isNotEmpty) return url;
+        if (url is String && url.isNotEmpty) r2Url = url;
       }
     } catch (_) {}
+    if (r2Url != null) return r2Url;
+    if (strict) return null;
     if (fallbackUrl != null && fallbackUrl.isNotEmpty) return fallbackUrl;
     // Fall back to the original Terabox short link (in-app it will be handled
     // by the player's error banner / re-open).
     return 'https://open.tshortner.in/s/$id';
+  }
+
+  /// Accepts anything the user types/pastes: a full link
+  /// (`https://tshortner.in/video/<id>`, `https://tshortner.in/s/<id>`,
+  /// `tshortner://video/<id>`, or even teraboxlinke/tera/open links) or the
+  /// bare code. Returns the resolved R2 video URL, or null when not found.
+  static Future<String?> searchPlayable(String userText) async {
+    final text = userText.trim();
+    if (text.isEmpty) return null;
+    final id = videoIdFrom(text);
+    if (id == null) return null;
+    return resolvePlayableUrl(id, strict: true);
   }
 
   /// Convenience: link -> (id, playableUrl).

@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
 
+import '../deep_link_service.dart';
 import '../library_service.dart';
 import '../model.dart';
 import '../player_controller.dart';
@@ -34,6 +35,10 @@ class _LibraryScreenState extends State<LibraryScreen>
   final TextEditingController _fileSearchController = TextEditingController();
   String _fileSearchQuery = '';
 
+  // TShortner link search
+  final TextEditingController _tsSearchController = TextEditingController();
+  bool _tsSearching = false;
+
   // URL tab state
   final List<MediaItem> _urlItems = [];
 
@@ -49,8 +54,109 @@ class _LibraryScreenState extends State<LibraryScreen>
   @override
   void dispose() {
     _fileSearchController.dispose();
+    _tsSearchController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// Paste a TShortner link / code in the search box -> open it in the
+  /// in-app player (R2 mirror). Accepts any form:
+  ///   tshortner://video/<code>
+  ///   https://tshortner.in/video/<code>   (also /s/<code>)
+  ///   https://teraboxlinke.com/x/<code>   https://open.tshortner.in/s/<code>
+  ///   ...or the bare code.
+  Future<void> _searchTShortner(String raw) async {
+    final text = raw.trim();
+    if (text.isEmpty || _tsSearching) return;
+    setState(() => _tsSearching = true);
+    final url = await DeepLinkService.searchPlayable(text);
+    if (!mounted) return;
+    setState(() => _tsSearching = false);
+    if (url == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Video nahi mili. TShortner link/code sahi hai?'),
+          backgroundColor: const Color(0xFF551111),
+        ),
+      );
+      return;
+    }
+    final id = DeepLinkService.videoIdFrom(text) ?? text;
+    await AppState.instance.controller.open(
+      items: [QueueItem(url, 'T-Player · $id')],
+      startIndex: 0,
+    );
+    await AppState.instance.controller.play();
+    if (!mounted) return;
+    _tsSearchController.clear();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PlayerScreen()),
+    );
+  }
+
+  Widget _buildTShortnerSearch() {
+    return Container(
+      color: AppTheme.bg,
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _tsSearchController,
+              autofocus: false,
+              style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+              keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.go,
+              onSubmitted: _searchTShortner,
+              decoration: InputDecoration(
+                hintText: 'TShortner link / code paste karo',
+                hintStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                prefixIcon: const Icon(Icons.search,
+                    size: 18, color: AppTheme.textSecondary),
+                suffixIcon: _tsSearching
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: AppTheme.accent))
+                    : null,
+                contentPadding:
+                    const EdgeInsets.symmetric(vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: Colors.white12),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: Colors.white12),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppTheme.accent, width: 2),
+                ),
+                isDense: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _tsSearching
+              ? const SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Center(
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: AppTheme.accent)))
+              : IconButton.filled(
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppTheme.accent,
+                    foregroundColor: Colors.black,
+                  ),
+                  icon: const Icon(Icons.play_arrow, size: 24),
+                  onPressed: () => _searchTShortner(_tsSearchController.text),
+                ),
+        ],
+      ),
+    );
   }
 
   Future<void> _reloadLibrary() async {
@@ -388,6 +494,7 @@ class _LibraryScreenState extends State<LibraryScreen>
         children: [
           if (!_library.hasPermission && !_loading) _buildPermissionBanner(),
           if (_tab == 2) _buildFilesHeader(),
+          if (_tab == 0) _buildTShortnerSearch(),
           Expanded(child: _buildBody()),
           _buildFooter(),
         ],
