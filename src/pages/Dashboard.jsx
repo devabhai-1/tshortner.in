@@ -165,6 +165,25 @@ function Dashboard() {
   });
   const [filterClickPulse, setFilterClickPulse] = useState(false);
   const [chartMetric, setChartMetric] = useState('earning');
+  const [chartIntro, setChartIntro] = useState(true);
+  const [metricAnim, setMetricAnim] = useState(false);
+
+  useEffect(() => {
+    if (!dailyData.length) return undefined;
+    const t = setTimeout(() => setChartIntro(false), 900);
+    return () => clearTimeout(t);
+  }, [dailyData.length]);
+
+  useEffect(() => {
+    if (!metricAnim) return undefined;
+    const t = setTimeout(() => setMetricAnim(false), 650);
+    return () => clearTimeout(t);
+  }, [metricAnim]);
+
+  const switchChartMetric = (key) => {
+    setChartMetric(key);
+    setMetricAnim(true);
+  };
 
   // Handle window resize for mobile detection
   useEffect(() => {
@@ -729,7 +748,7 @@ function Dashboard() {
                       aria-selected={chartMetric === m.key}
                       className={chartMetric === m.key ? `${styles.chartTab} ${styles.chartTabActive}` : styles.chartTab}
                       style={chartMetric === m.key ? { color: m.color, borderColor: `${m.color}55` } : undefined}
-                      onClick={() => setChartMetric(m.key)}
+                      onClick={() => switchChartMetric(m.key)}
                     >
                       {m.tag} {m.name}
                     </button>
@@ -867,7 +886,7 @@ function Dashboard() {
                         fill="url(#chartMetricGradient)"
                         stroke={activeMetric.color}
                         strokeWidth={3}
-                        isAnimationActive={true}
+                        isAnimationActive={chartIntro || metricAnim}
                         animationDuration={500}
                         dot={{ r: 4, fill: activeMetric.color, stroke: '#ffffff', strokeWidth: 1.5 }}
                         activeDot={{ r: 7, fill: activeMetric.color, stroke: '#ffffff', strokeWidth: 3 }}
