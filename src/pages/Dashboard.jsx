@@ -4,14 +4,22 @@ import { ref, get, update, onValue } from 'firebase/database';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { emailToKey, formatMoney, formatNumber, formatDateLabel } from '../firebase/utils';
-import { ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { ComposedChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import DashboardGateModals from '../components/DashboardGateModals';
 import styles from './Dashboard.module.css';
 
-const CustomChartTooltip = ({ active, payload, label }) => {
+const METRIC_TIP = {
+  earning: { name: 'Daily Earning', fmt: (v) => `$${Number(v).toFixed(2)}` },
+  impressions: { name: 'Views', fmt: (v) => `${(Number(v) * 1000).toLocaleString('en-IN')} views` },
+  clicks: { name: 'Clicks', fmt: (v) => `${Number(v).toLocaleString('en-IN')} clicks` },
+};
+
+const CustomChartTooltip = ({ active, payload, label, metric }) => {
   if (active && payload && payload.length) {
+    const entry = payload[0];
+    const m = METRIC_TIP[metric] || METRIC_TIP.earning;
     return (
       <div className={styles.customTooltip}>
         <div className={styles.tooltipHeader}>
@@ -20,21 +28,15 @@ const CustomChartTooltip = ({ active, payload, label }) => {
         </div>
         <div className={styles.tooltipDivider} />
         <div className={styles.tooltipBody}>
-          {payload.map((entry, index) => (
-            <div key={`item-${index}`} className={styles.tooltipRow}>
-              <div className={styles.tooltipLeft}>
-                <span className={styles.tooltipDot} style={{ backgroundColor: entry.color }}></span>
-                <span className={styles.tooltipName}>
-                  {entry.dataKey === 'earning' ? 'Daily Earning' : 'Impressions'}
-                </span>
-              </div>
-              <span className={styles.tooltipValue} style={{ color: entry.color }}>
-                {entry.dataKey === 'earning' 
-                  ? `$${Number(entry.value).toFixed(2)}` 
-                  : `${(Number(entry.value) * 1000).toLocaleString()} views`}
-              </span>
+          <div className={styles.tooltipRow}>
+            <div className={styles.tooltipLeft}>
+              <span className={styles.tooltipDot} style={{ backgroundColor: entry.color }}></span>
+              <span className={styles.tooltipName}>{m.name}</span>
             </div>
-          ))}
+            <span className={styles.tooltipValue} style={{ color: entry.color }}>
+              {m.fmt(entry.value)}
+            </span>
+          </div>
         </div>
       </div>
     );
@@ -62,6 +64,76 @@ const COUNTRY_RANGES = [
   { id: '7', label: '7 days', days: 7 },
   { id: '30', label: '30 days', days: 30 },
 ];
+
+const CHART_METRICS = [
+  {
+    key: 'earning',
+    name: 'Earning',
+    tag: '💵',
+    color: '#10b981',
+    tip: (v) => `$${Number(v).toFixed(2)}`,
+    yTick: (v) => `$${Number(v).toFixed(1)}`,
+  },
+  {
+    key: 'impressions',
+    name: 'Views',
+    tag: '👀',
+    color: '#3b82f6',
+    tip: (v) => `${(Number(v) * 1000).toLocaleString('en-IN')} views`,
+    yTick: (v) => `${Number(v).toFixed(1)}K`,
+  },
+  {
+    key: 'clicks',
+    name: 'Clicks',
+    tag: '⚡',
+    color: '#f59e0b',
+    tip: (v) => `${Number(v).toLocaleString('en-IN')} clicks`,
+    yTick: (v) => String(Math.round(v)),
+  },
+];
+const CHART_METRIC_MAP = Object.fromEntries(CHART_METRICS.map((m) => [m.key, m]));
+
+const HEAT_COLORS = [
+  'rgba(148, 163, 184, 0.1)',
+  'rgba(16, 185, 129, 0.22)',
+  'rgba(16, 185, 129, 0.45)',
+  'rgba(16, 185, 129, 0.7)',
+  'rgba(52, 211, 153, 1)',
+];
+
+function heatLevel(d, maxE) {
+  if (d.earning <= 0) return d.active ? 1 : 0;
+  const r = maxE ? d.earning / maxE : 1;
+  if (r < 0.25) return 1;
+  if (r < 0.5) return 2;
+  if (r < 0.75) return 3;
+  return 4;
+}
+
+const CREATOR_TIERS = [
+  { name: 'Rookie', min: 0, icon: '🌱' },
+  { name: 'Builder', min: 10, icon: '⚙️' },
+  { name: 'Creator', min: 50, icon: '🚀' },
+  { name: 'Pro', min: 100, icon: '💎' },
+  { name: 'Legend', min: 500, icon: '👑' },
+];
+
+function useCountUp(target, duration = 1400) {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    let raf;
+    const t0 = performance.now();
+    const tick = (now) => {
+      const p = Math.min((now - t0) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setVal(target * eased);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return val;
+}
 
 function Dashboard() {
   const { user } = useAuth();
@@ -92,6 +164,7 @@ function Dashboard() {
     byDay: {},
   });
   const [filterClickPulse, setFilterClickPulse] = useState(false);
+  const [chartMetric, setChartMetric] = useState('earning');
 
   // Handle window resize for mobile detection
   useEffect(() => {
@@ -303,27 +376,90 @@ function Dashboard() {
       const full = formatDateLabel(dateKey);
       const parts = full.split(' ');
       const label = parts.length >= 2 ? `${parts[0]} ${parts[1]}` : full;
+      const clicks = Number(filterClicks.byDay?.[dateKey]) || 0;
       return {
         date: label,
         dateKey,
         earning: parseFloat(obj.earning || 0),
         impressions: parseFloat(obj.impressions || 0) / 1000,
+        clicks,
       };
     });
-  }, [dailyData]);
+  }, [dailyData, filterClicks.byDay]);
 
   const chartStats10 = useMemo(() => {
-    if (!chartDataLast10.length) return { peakEarning: 0, peakViews: 0, total10Earning: 0 };
+    if (!chartDataLast10.length) return { peakEarning: 0, peakViews: 0, total10Earning: 0, avgCpm: 0 };
     let peakE = 0;
     let peakV = 0;
     let totE = 0;
+    let totViews = 0;
     chartDataLast10.forEach(item => {
       if (item.earning > peakE) peakE = item.earning;
       if (item.impressions > peakV) peakV = item.impressions;
       totE += item.earning;
+      totViews += item.impressions * 1000;
     });
-    return { peakEarning: peakE, peakViews: peakV * 1000, total10Earning: totE };
+    return {
+      peakEarning: peakE,
+      peakViews: peakV * 1000,
+      total10Earning: totE,
+      avgCpm: totViews ? totE / totViews * 1000 : 0,
+    };
   }, [chartDataLast10]);
+
+  const trend = useMemo(() => {
+    const today = chartDataLast10[chartDataLast10.length - 1]?.earning || 0;
+    const yest = chartDataLast10[chartDataLast10.length - 2]?.earning || 0;
+    if (today === 0 && yest === 0) return { dir: 'flat', pct: 0 };
+    if (yest === 0) return { dir: 'new', pct: 0 };
+    const p = Math.round((today - yest) / yest * 100);
+    return { dir: p >= 0 ? 'up' : 'down', pct: Math.abs(p) };
+  }, [chartDataLast10]);
+
+  const heatDays = useMemo(() => {
+    const byKey = new Map(dailyData.map(([k, o]) => [k, o]));
+    return Array.from({ length: 10 }, (_, i) => {
+      const dateKey = kolkataDaysAgo(9 - i);
+      const obj = byKey.get(dateKey) || {};
+      const earning = Number(obj.earning) || 0;
+      const impressions = Number(obj.impressions) || 0;
+      return {
+        dateKey,
+        active: i === 9 || earning > 0 || impressions > 0,
+        earning,
+        impressions,
+        clicks: Number(filterClicks.byDay?.[dateKey]) || 0,
+        label: dateKey.slice(8, 10),
+      };
+    });
+  }, [dailyData, filterClicks.byDay]);
+
+  const heatMax = useMemo(() => Math.max(...heatDays.map((d) => d.earning), 0), [heatDays]);
+  const activeMetric = CHART_METRIC_MAP[chartMetric] || CHART_METRIC_MAP.earning;
+
+  const creator = useMemo(() => {
+    const total = Number(stats.totalEarning) || 0;
+    let tierIndex = 0;
+    CREATOR_TIERS.forEach((t, i) => { if (total >= t.min) tierIndex = i; });
+    const tier = CREATOR_TIERS[tierIndex];
+    const next = CREATOR_TIERS[tierIndex + 1] || null;
+    const progress = next ? Math.min(100, ((total - tier.min) / (next.min - tier.min)) * 100) : 100;
+    return { total, tier, next, progress };
+  }, [stats.totalEarning]);
+
+  const streak = useMemo(() => {
+    let count = 0;
+    for (let i = 0; i < 90; i++) {
+      const key = kolkataDaysAgo(i);
+      const obj = dailyData.find(([k]) => k === key)?.[1] || {};
+      if ((Number(obj.earning) || 0) > 0 || (Number(obj.impressions) || 0) > 0) count++;
+      else if (i === 0) continue;
+      else break;
+    }
+    return count;
+  }, [dailyData]);
+
+  const dailyEarningAnimated = useCountUp(Number(stats.dailyEarning) || 0);
 
   if (loading) {
     return <LoadingSpinner message="Loading dashboard..." />;
@@ -405,6 +541,69 @@ function Dashboard() {
             Date-wise clicks neeche <strong>Daily Performance (90 days)</strong> table me live
             update hote rehte hain.
           </p>
+        </section>
+
+        {/* HERO EARNING CARD — premium centerpiece */}
+        <section className={styles.heroCard}>
+          <div className={styles.heroGlow} aria-hidden />
+          <div className={styles.heroTop}>
+            <div>
+              <p className={styles.heroEyebrow}>
+                {creator.tier.icon} <span>{creator.tier.name}</span>
+                {creator.next ? <em> · next: {creator.next.icon} {creator.next.name}</em> : ' · top tier 👑'}
+              </p>
+              <div className={styles.heroEarning}>
+                <span className={styles.heroCurrency}>$</span>
+                <span className={styles.heroAmount}>{dailyEarningAnimated.toFixed(2)}</span>
+                <span className={styles.heroUnit}>today</span>
+              </div>
+              <div className={styles.heroTrend}>
+                <span className={trend.dir === 'down' ? styles.trendDown : styles.trendUp}>
+                  {trend.dir === 'up' && `▲ ${trend.pct}%`}
+                  {trend.dir === 'down' && `▼ ${trend.pct}%`}
+                  {trend.dir === 'new' && 'Naya din ✦'}
+                  {trend.dir === 'flat' && '● steady'}
+                </span>
+                <span className={styles.heroTrendLabel}>vs kal · $ {formatMoney(yesterdayEarning)}</span>
+              </div>
+            </div>
+
+            <div className={styles.heroSide}>
+              <div className={styles.streakBox}>
+                <span className={styles.streakFlame} aria-hidden>
+                  {streak > 0 ? '🔥' : '○'}
+                </span>
+                <div>
+                  <strong>{streak > 0 ? `${streak} din` : 'Abhi nahi'}</strong>
+                  <span className={styles.streakSub}>earning streak</span>
+                </div>
+              </div>
+              <div
+                className={styles.tierRing}
+                aria-hidden
+                style={{
+                  background: `conic-gradient(var(--accent) 0deg ${creator.progress * 3.6}deg, var(--border-soft) ${creator.progress * 3.6}deg 360deg)`,
+                }}
+              >
+                <div className={styles.tierRingInner} />
+                <span className={styles.tierRingPct}>{Math.round(creator.progress)}%</span>
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.heroProgress}>
+            <div className={styles.heroProgressTrack}>
+              <div
+                className={styles.heroProgressFill}
+                style={{ width: `${creator.progress}%` }}
+              />
+            </div>
+            <span className={styles.heroProgressLabel}>
+              {creator.next
+                ? `$ ${formatMoney(creator.next.min - creator.total)} aur → ${creator.next.icon} ${creator.next.name}`
+                : 'Max tier unlocked 🎉'}
+            </span>
+          </div>
         </section>
 
         {/* TOP STATS (6 CARDS) */}
@@ -516,60 +715,109 @@ function Dashboard() {
                 <h2>Performance Analytics (Last 10 Days)</h2>
                 <span>
                   {dailyData.length > 0
-                    ? 'Real-time daily earnings & impressions analytics breakdown.'
-                    : 'Yahan aapke last 10 din ka earning chart dikhega jab traffic start hoga.'}
+                    ? 'Daily earnings, views aur clicks — ek glance me.'
+                    : 'Yahan aapke last 10 din ka chart live hoga jab traffic start hoga.'}
                 </span>
               </div>
-              {dailyData.length > 0 ? (
-                <span className={styles.badgeGreen}>Live 10-Day Metrics</span>
-              ) : (
-                <span className={styles.badge}>Waiting for data</span>
-              )}
+              <div className={styles.chartTitleTools}>
+                <div className={styles.chartTabs} role="tablist">
+                  {CHART_METRICS.map((m) => (
+                    <button
+                      key={m.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={chartMetric === m.key}
+                      className={chartMetric === m.key ? `${styles.chartTab} ${styles.chartTabActive}` : styles.chartTab}
+                      style={chartMetric === m.key ? { color: m.color, borderColor: `${m.color}55` } : undefined}
+                      onClick={() => setChartMetric(m.key)}
+                    >
+                      {m.tag} {m.name}
+                    </button>
+                  ))}
+                </div>
+                {dailyData.length > 0 ? (
+                  <span className={styles.badgeGreen}>Live</span>
+                ) : (
+                  <span className={styles.badge}>Waiting</span>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.chartHeaderStats}>
+              <div className={styles.statPill}>
+                <span className={styles.statPillLabel}>Peak Earning Day</span>
+                <span className={`${styles.statPillVal} ${styles.greenVal}`}>
+                  ${formatMoney(chartStats10.peakEarning)}
+                </span>
+              </div>
+              <div className={styles.statPill}>
+                <span className={styles.statPillLabel}>Peak Views</span>
+                <span className={`${styles.statPillVal} ${styles.blueVal}`}>
+                  {formatNumber(chartStats10.peakViews)}
+                </span>
+              </div>
+              <div className={styles.statPill}>
+                <span className={styles.statPillLabel}>10-Day Avg CPM</span>
+                <span className={`${styles.statPillVal} ${styles.amberVal}`}>
+                  ${formatMoney(chartStats10.avgCpm)}
+                </span>
+              </div>
+              <div className={styles.statPill}>
+                <span className={styles.statPillLabel}>Momentum (Aaj vs Kal)</span>
+                <span className={`${styles.statPillVal} ${trend.dir === 'down' ? styles.redVal : styles.greenVal}`}>
+                  {trend.dir === 'up'
+                    ? `▲ ${trend.pct}%`
+                    : trend.dir === 'down'
+                      ? `▼ ${trend.pct}%`
+                      : trend.dir === 'new'
+                        ? 'Naya din ✦'
+                        : '—'}
+                </span>
+              </div>
+            </div>
+
+            <div className={styles.heatStrip}>
+              <div className={styles.heatCells}>
+                {heatDays.map((d, i) => (
+                  <div
+                    key={d.dateKey}
+                    className={i === 9 ? `${styles.heatDay} ${styles.heatDayToday}` : styles.heatDay}
+                    title={`${d.dateKey} · $${formatMoney(d.earning)} · ${formatNumber(d.impressions)} views`}
+                  >
+                    <div
+                      className={styles.heatCell}
+                      style={{ backgroundColor: HEAT_COLORS[heatLevel(d, heatMax)] }}
+                    />
+                    <span className={styles.heatLabel}>{d.label}</span>
+                  </div>
+                ))}
+              </div>
+              <div className={styles.heatLegend} aria-hidden>
+                <span>Low</span>
+                {HEAT_COLORS.map((c, i) => (
+                  <span key={i} className={styles.heatLegendSwatch} style={{ backgroundColor: c }} />
+                ))}
+                <span>High</span>
+              </div>
             </div>
 
             {dailyData.length > 0 ? (
               <>
-                <div className={styles.chartHeaderStats}>
-                  <div className={styles.statPill}>
-                    <span className={styles.statPillLabel}>Peak Earning Day</span>
-                    <span className={`${styles.statPillVal} ${styles.greenVal}`}>
-                      ${formatMoney(chartStats10.peakEarning)}
-                    </span>
-                  </div>
-                  <div className={styles.statPill}>
-                    <span className={styles.statPillLabel}>Peak Impressions</span>
-                    <span className={`${styles.statPillVal} ${styles.blueVal}`}>
-                      {formatNumber(chartStats10.peakViews)}
-                    </span>
-                  </div>
-                  <div className={styles.statPill}>
-                    <span className={styles.statPillLabel}>10-Day Total Earning</span>
-                    <span className={`${styles.statPillVal} ${styles.purpleVal}`}>
-                      ${formatMoney(chartStats10.total10Earning)}
-                    </span>
-                  </div>
-                </div>
-
                 <div className={styles.chartWrapper}>
                   <ResponsiveContainer
                     width="100%"
-                    height={isMobile ? 340 : 420}
-                    minHeight={isMobile ? 340 : 420}
+                    height={isMobile ? 300 : 340}
+                    minHeight={isMobile ? 300 : 340}
                   >
                     <ComposedChart
                       data={chartDataLast10}
-                      margin={{ top: 20, right: 24, left: 0, bottom: isMobile ? 40 : 20 }}
+                      margin={{ top: 20, right: 24, left: 0, bottom: isMobile ? 24 : 16 }}
                     >
                       <defs>
-                        <linearGradient id="earningGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#10b981" stopOpacity={0.45} />
-                          <stop offset="60%" stopColor="#059669" stopOpacity={0.12} />
-                          <stop offset="100%" stopColor="#047857" stopOpacity={0.0} />
-                        </linearGradient>
-                        <linearGradient id="impressionsGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.35} />
-                          <stop offset="60%" stopColor="#1d4ed8" stopOpacity={0.1} />
-                          <stop offset="100%" stopColor="#1e40af" stopOpacity={0.0} />
+                        <linearGradient id="chartMetricGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={activeMetric.color} stopOpacity={0.4} />
+                          <stop offset="60%" stopColor={activeMetric.color} stopOpacity={0.1} />
+                          <stop offset="100%" stopColor={activeMetric.color} stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid
@@ -592,85 +840,45 @@ function Dashboard() {
                         tickMargin={10}
                       />
                       <YAxis
-                        yAxisId="left"
-                        stroke="#10b981"
+                        stroke={activeMetric.color}
                         tick={{
                           fontSize: isMobile ? 10 : 11,
-                          fill: '#10b981',
+                          fill: activeMetric.color,
                           fontWeight: 600,
                         }}
-                        width={48}
+                        width={52}
                         axisLine={false}
                         tickLine={false}
-                        domain={['auto', 'auto']}
-                        tickFormatter={(v) => `$${Number(v).toFixed(1)}`}
-                        allowDecimals={true}
-                      />
-                      <YAxis
-                        yAxisId="right"
-                        orientation="right"
-                        stroke="#3b82f6"
-                        tick={{
-                          fontSize: isMobile ? 10 : 11,
-                          fill: '#3b82f6',
-                          fontWeight: 600,
-                        }}
-                        width={48}
-                        axisLine={false}
-                        tickLine={false}
-                        domain={['auto', 'auto']}
-                        tickFormatter={(v) => `${Number(v).toFixed(1)}K`}
-                        allowDecimals={true}
+                        domain={[0, 'auto']}
+                        tickFormatter={activeMetric.yTick}
+                        allowDecimals={chartMetric !== 'clicks'}
                       />
                       <Tooltip
-                        content={<CustomChartTooltip />}
+                        content={<CustomChartTooltip metric={chartMetric} />}
                         cursor={{
-                          stroke: '#10b981',
+                          stroke: activeMetric.color,
                           strokeWidth: 1.5,
                           strokeDasharray: '4 4',
                         }}
                       />
-                      <Legend
-                        wrapperStyle={{
-                          fontSize: isMobile ? '0.78rem' : '0.88rem',
-                          paddingTop: '1.2rem',
-                          fontWeight: 700,
-                        }}
-                        iconSize={12}
-                        iconType="circle"
-                      />
                       <Area
-                        yAxisId="left"
                         type="monotone"
-                        dataKey="earning"
-                        fill="url(#earningGradient)"
-                        stroke="#10b981"
+                        dataKey={chartMetric}
+                        fill="url(#chartMetricGradient)"
+                        stroke={activeMetric.color}
                         strokeWidth={3}
-                        name="Daily Earning ($)"
                         isAnimationActive={true}
-                        animationDuration={600}
-                        dot={{ r: 4, fill: '#10b981', stroke: '#ffffff', strokeWidth: 1.5 }}
-                        activeDot={{ r: 7, fill: '#10b981', stroke: '#ffffff', strokeWidth: 3 }}
-                      />
-                      <Line
-                        yAxisId="right"
-                        type="monotone"
-                        dataKey="impressions"
-                        stroke="#3b82f6"
-                        strokeWidth={3}
-                        dot={{ r: 4, fill: '#3b82f6', stroke: '#ffffff', strokeWidth: 1.5 }}
-                        name="Impressions (K)"
-                        isAnimationActive={true}
-                        animationDuration={600}
-                        activeDot={{ r: 7, fill: '#3b82f6', stroke: '#ffffff', strokeWidth: 3 }}
+                        animationDuration={500}
+                        dot={{ r: 4, fill: activeMetric.color, stroke: '#ffffff', strokeWidth: 1.5 }}
+                        activeDot={{ r: 7, fill: activeMetric.color, stroke: '#ffffff', strokeWidth: 3 }}
                       />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </div>
 
                 <p className={styles.note}>
-                  Chart me last 10 din ka daily earning (USD) aur impressions (thousands me) dikhaya
-                  gaya hai.
+                  {activeMetric.tag} {activeMetric.name} — last 10 din ka daily trend. Neeche heat strip me
+                  har din ki activity density dikhti hai (deep green = zyada earning).
                 </p>
               </>
             ) : (
