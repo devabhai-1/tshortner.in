@@ -280,7 +280,7 @@
 }
 
 .gradText {
-  background: linear-gradient(110deg, #0084ff 0%, #00a3ff 45%, #0052d4 90%);
+  background: linear-gradient(110deg, #60a5fa 0%, #8b5cf6 45%, #22d3ee 90%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -289,7 +289,7 @@
 }
 
 [data-theme='light'] .gradText {
-  background: linear-gradient(110deg, #0052d4 0%, #0084ff 45%, #0ea5e9 90%);
+  background: linear-gradient(110deg, #2563eb 0%, #7c3aed 45%, #4f46e5 90%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -1252,14 +1252,18 @@
   .coin, .coinGlow, .spark, .welcomeCard::before { animation: none; }
 }
 
-/* ---------- Responsive nav ---------- */
+/* ---------- Mobile: tablets / large phones ---------- */
 @media (max-width: 768px) {
+  .page { padding: 0.75rem 1rem 2rem; }
+
   .topNav {
-    margin: 0 -1.25rem 0;
+    margin: 0 -1rem 0;
     padding: 0.6rem 1rem;
   }
 
   .topNavInner { gap: 0.5rem; }
+
+  .brandLogoImg { width: 36px; height: 36px; }
 
   .brandTextSub { display: none; }
 
@@ -1273,13 +1277,48 @@
 
   .topNavLinks a { padding: 0.35rem 0.65rem; }
 
-  .hero { padding-top: 2.5rem; }
+  .hero { padding-top: 1.75rem; padding-bottom: 1.5rem; }
+
+  .liveBadge { padding: 0.7rem 1.1rem; }
+  .liveNumber { font-size: 1.45rem; }
 
   .statsStrip {
     flex-direction: column;
     gap: 0.9rem;
     padding: 1.2rem 1rem;
+    margin-top: 2.25rem;
   }
 
+  .statValue { font-size: 1.35rem; }
   .statDivider { display: none; }
+
+  .features, .howSection, .cpmSection, .ctaSection, .ecoSection { margin-top: 3.5rem; }
+
+  .ctaCard { padding: 2.5rem 1.25rem; }
+  .ctaBtns { flex-direction: column; align-items: stretch; }
+  .ctaBtns .btn { width: 100%; min-width: 0; }
+}
+
+/* ---------- Mobile: small phones ---------- */
+@media (max-width: 420px) {
+  .heroTitle { font-size: 1.8rem; }
+  .heroText { font-size: 0.98rem; }
+
+  .heroCtas { gap: 0.7rem; }
+  .heroGoogle { width: 100%; }
+  .heroSecondary { width: 100%; flex-direction: column; }
+  .heroSecondary .btn { width: 100%; min-width: 0; }
+
+  .sectionTitle { font-size: 1.5rem; }
+  .sectionSub { font-size: 0.9rem; }
+
+  .cpmTable { font-size: 0.82rem; }
+
+  .welcomeCard { padding: 2.2rem 1.1rem 1.6rem; }
+  .coinStage { width: 168px; height: 130px; }
+  .coin { width: 106px; height: 106px; margin: -53px 0 0 -53px; }
+  .coinFace { font-size: 2.5rem; }
+  .welcomeAmount { font-size: 3.2rem; }
+
+  .ctaTitle { font-size: 1.4rem; }
 }
