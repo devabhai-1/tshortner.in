@@ -4,6 +4,7 @@
   margin: 0 auto;
   padding: 1rem 1.25rem 3rem;
   position: relative;
+  overflow-x: clip; /* koi bhi child viewport se bahar na ho — mobile pan lock */
 }
 
 /* ---------- Simple professional background ---------- */
@@ -523,14 +524,14 @@
 
 .featuresGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.1rem;
   margin-top: 2.5rem;
 }
 
 @media (max-width: 900px) {
-  .featuresGrid { grid-template-columns: repeat(2, 1fr); }
-  .ecoGrid { grid-template-columns: repeat(2, 1fr); }
+  .featuresGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ecoGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 560px) {
@@ -610,13 +611,14 @@
 
 .ecoGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.1rem;
   margin-top: 2.5rem;
 }
 
 .ecoCard {
   position: relative;
+  min-width: 0;
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid rgba(0, 132, 255, 0.16);
   border-radius: var(--radius-lg);
@@ -645,6 +647,9 @@
 
 .ecoCard code {
   display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   background: rgba(0, 132, 255, 0.1);
   border: 1px solid rgba(0, 132, 255, 0.25);
   color: var(--accent);
@@ -738,7 +743,7 @@
 
 .stepsRow {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.1rem;
   margin-top: 2.5rem;
 }
