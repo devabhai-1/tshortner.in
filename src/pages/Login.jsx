@@ -8,6 +8,7 @@ function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
@@ -128,14 +129,25 @@ function Login() {
 
             <div className={styles.field}>
               <label htmlFor="password">Password</label>
-              <input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <div className={styles.passwordWrap}>
+                <input
+                  id="password"
+                  type={showPass ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className={styles.passToggle}
+                  onClick={() => setShowPass((s) => !s)}
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                >
+                  {showPass ? '🙈' : '👁️'}
+                </button>
+              </div>
             </div>
 
             <button type="submit" className={styles.btn} disabled={loading}>
@@ -151,6 +163,12 @@ function Login() {
           </p>
 
           <Link to="/" className={styles.backLink}>← Back to Home</Link>
+
+          <div className={styles.trustRow}>
+            <div className={styles.trustItem}><span>🔒</span> Secure</div>
+            <div className={styles.trustItem}><span>⚡</span> Instant links</div>
+            <div className={styles.trustItem}><span>🪙</span> CPM earning</div>
+          </div>
         </div>
 
         {/* Instructions Section */}

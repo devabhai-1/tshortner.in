@@ -3,6 +3,19 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import styles from './Auth.module.css';
 
+const STRENGTH_LABELS = ['Weak', 'OK', 'Strong', 'Solid'];
+const STRENGTH_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#10b981'];
+
+function passwordScore(pw) {
+  if (!pw) return 0;
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 12) score++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+  if (/\d/.test(pw) || /[^\w\s]/.test(pw)) score++;
+  return Math.min(score, 3);
+}
+
 function Signup() {
   const { user, signup, googleLogin } = useAuth();
   const navigate = useNavigate();
@@ -12,6 +25,8 @@ function Signup() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
@@ -102,6 +117,14 @@ function Signup() {
 
       <div className={styles.wrapper}>
         <div className={styles.card}>
+          <div className={styles.bonusBanner}>
+            <div className={styles.bonusBannerCoin} aria-hidden>$1</div>
+            <div className={styles.bonusBannerText}>
+              <strong>Welcome bonus — $1 free</strong>
+              <span>Account bante hi aapke wallet me credit ho jayega.</span>
+            </div>
+          </div>
+
           <h1>Create Account</h1>
           <p className={styles.subtitle}>Apna naya Shortner account banao.</p>
 
@@ -130,24 +153,69 @@ function Signup() {
 
             <div className={styles.field}>
               <label htmlFor="password">Password</label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <div className={styles.passwordWrap}>
+                <input
+                  id="password"
+                  type={showPass ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className={styles.passToggle}
+                  onClick={() => setShowPass((s) => !s)}
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                >
+                  {showPass ? '🙈' : '👁️'}
+                </button>
+              </div>
+              {password ? (
+                <div className={styles.strengthMeter} aria-hidden>
+                  <div className={styles.strengthBars}>
+                    {[0, 1, 2, 3].map((i) => (
+                      <span
+                        key={i}
+                        className={styles.strengthBar}
+                        style={
+                          i <= passwordScore(password)
+                            ? { background: STRENGTH_COLORS[Math.max(0, passwordScore(password))] }
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                  <span className={styles.strengthLabel} style={{ color: STRENGTH_COLORS[Math.max(0, passwordScore(password))] }}>
+                    {STRENGTH_LABELS[Math.max(0, passwordScore(password))]} password
+                  </span>
+                </div>
+              ) : null}
             </div>
 
             <div className={styles.field}>
               <label htmlFor="confirm">Confirm Password</label>
-              <input
-                id="confirm"
-                type="password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                required
-              />
+              <div className={styles.passwordWrap}>
+                <input
+                  id="confirm"
+                  type={showConfirm ? 'text' : 'password'}
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className={styles.passToggle}
+                  onClick={() => setShowConfirm((s) => !s)}
+                  aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                >
+                  {showConfirm ? '🙈' : '👁️'}
+                </button>
+              </div>
+              {confirm && password === confirm ? (
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--green)' }}>✓ Match</span>
+              ) : null}
             </div>
 
             <div className={styles.checkboxField}>
