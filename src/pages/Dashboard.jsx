@@ -110,13 +110,6 @@ function heatLevel(d, maxE) {
   return 4;
 }
 
-const CREATOR_TIERS = [
-  { name: 'Rookie', min: 0, icon: '🌱' },
-  { name: 'Builder', min: 10, icon: '⚙️' },
-  { name: 'Creator', min: 50, icon: '🚀' },
-  { name: 'Pro', min: 100, icon: '💎' },
-];
-
 function useCountUp(target, duration = 1400) {
   const [val, setVal] = useState(0);
   useEffect(() => {
@@ -455,16 +448,6 @@ function Dashboard() {
   const heatMax = useMemo(() => Math.max(...heatDays.map((d) => d.earning), 0), [heatDays]);
   const activeMetric = CHART_METRIC_MAP[chartMetric] || CHART_METRIC_MAP.earning;
 
-  const creator = useMemo(() => {
-    const total = Number(stats.totalEarning) || 0;
-    let tierIndex = 0;
-    CREATOR_TIERS.forEach((t, i) => { if (total >= t.min) tierIndex = i; });
-    const tier = CREATOR_TIERS[tierIndex];
-    const next = CREATOR_TIERS[tierIndex + 1] || null;
-    const progress = next ? Math.min(100, ((total - tier.min) / (next.min - tier.min)) * 100) : 100;
-    return { total, tier, next, progress };
-  }, [stats.totalEarning]);
-
   const streak = useMemo(() => {
     let count = 0;
     for (let i = 0; i < 90; i++) {
@@ -567,8 +550,7 @@ function Dashboard() {
           <div className={styles.heroTop}>
             <div>
               <p className={styles.heroEyebrow}>
-                {creator.tier.icon} <span>{creator.tier.name}</span>
-                {creator.next ? <em> · next: {creator.next.icon} {creator.next.name}</em> : ' · top tier 👑'}
+                <span>Aaj ka earning</span>
               </p>
               <div className={styles.heroEarning}>
                 <span className={styles.heroCurrency}>$</span>
@@ -596,31 +578,7 @@ function Dashboard() {
                   <span className={styles.streakSub}>earning streak</span>
                 </div>
               </div>
-              <div
-                className={styles.tierRing}
-                aria-hidden
-                style={{
-                  background: `conic-gradient(var(--accent) 0deg ${creator.progress * 3.6}deg, var(--border-soft) ${creator.progress * 3.6}deg 360deg)`,
-                }}
-              >
-                <div className={styles.tierRingInner} />
-                <span className={styles.tierRingPct}>{Math.round(creator.progress)}%</span>
-              </div>
             </div>
-          </div>
-
-          <div className={styles.heroProgress}>
-            <div className={styles.heroProgressTrack}>
-              <div
-                className={styles.heroProgressFill}
-                style={{ width: `${creator.progress}%` }}
-              />
-            </div>
-            <span className={styles.heroProgressLabel}>
-              {creator.next
-                ? `$ ${formatMoney(creator.next.min - creator.total)} aur → ${creator.next.icon} ${creator.next.name}`
-                : 'Max tier unlocked 🎉'}
-            </span>
           </div>
         </section>
 
