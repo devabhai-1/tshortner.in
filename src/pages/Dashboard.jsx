@@ -115,7 +115,6 @@ const CREATOR_TIERS = [
   { name: 'Builder', min: 10, icon: '⚙️' },
   { name: 'Creator', min: 50, icon: '🚀' },
   { name: 'Pro', min: 100, icon: '💎' },
-  { name: 'Legend', min: 500, icon: '👑' },
 ];
 
 function useCountUp(target, duration = 1400) {
