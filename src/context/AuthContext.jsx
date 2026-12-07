@@ -10,7 +10,7 @@ import {
 } from 'firebase/auth';
 import { ref, get } from 'firebase/database';
 import { auth, db } from '../firebase/config';
-import { emailToKey, ensureUserNode, createUserNode } from '../firebase/utils';
+import { emailToKey, ensureUserNode, createUserNode, attachReferralCode } from '../firebase/utils';
 
 const AuthContext = createContext();
 
@@ -64,7 +64,7 @@ export function AuthProvider({ children }) {
     return user;
   };
 
-  const signup = async (email, password, name) => {
+  const signup = async (email, password, name, refCode) => {
     // Step 1: Create auth user
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     const user = cred.user;
@@ -75,15 +75,25 @@ export function AuthProvider({ children }) {
     // Step 3: Create RTDB node (EXACT same as HTML)
     await createUserNode(user, name);
 
+    // Step 4: Attach referral code (if any)
+    if (refCode) {
+      try { await attachReferralCode(user, refCode); } catch (e) { console.warn('Referral attach failed:', e); }
+    }
+
     console.log('✅ Signup complete - User and database node created');
     return user;
   };
 
-  const googleLogin = async () => {
+  const googleLogin = async (refCode) => {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     const cred = await signInWithPopup(auth, provider);
     const mode = await ensureUserNode(cred.user);
+
+    if (refCode && mode === "new") {
+      try { await attachReferralCode(cred.user, refCode); } catch (e) { console.warn('Referral attach failed:', e); }
+    }
+
     return { user: cred.user, mode };
   };
 

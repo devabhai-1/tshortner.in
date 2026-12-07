@@ -343,3 +343,48 @@ export function buildDailyMap10Days() {
   }
   return out;
 }
+
+// ---- Referral system (/refrel) ----
+
+// Get user's referral code, creating it (and its referrals node) on first use
+export async function getOrCreateReferralCode(user) {
+  const ek = emailToKey(user.email);
+  const codeRef = ref(db, "users/" + ek + "/referral/code");
+  const snap = await get(codeRef);
+  if (snap.exists() && snap.val()) return snap.val();
+
+  const code = generateReferralCode(user.email, 0);
+  await set(codeRef, code);
+  await update(ref(db, "referrals/" + code), {
+    code,
+    email: user.email,
+    createdAt: Date.now()
+  });
+  return code;
+}
+
+// Attach a referral code to a newly created account
+export async function attachReferralCode(user, refCode) {
+  const code = String(refCode || '').trim().toUpperCase();
+  if (!code) return false;
+
+  const codeSnap = await get(ref(db, "referrals/" + code));
+  const codeData = codeSnap.exists() ? codeSnap.val() : null;
+  if (!codeData || !codeData.email) {
+    await set(ref(db, "referrals/unknown/" + code + "/used/" + user.uid), Date.now());
+    return false;
+  }
+
+  const reEk = emailToKey(user.email);
+  const refEk = emailToKey(codeData.email);
+  if (refEk === reEk) return false; // self-referral
+
+  const ownCode = await get(ref(db, "users/" + reEk + "/referral/refCode"));
+  if (ownCode.exists() && ownCode.val()) return false; // already referred
+
+  await update(ref(db, "referrals/" + code), {
+    ["users/" + reEk]: { email: user.email, createdAt: Date.now() }
+  });
+  await set(ref(db, "users/" + reEk + "/referral/refCode"), code);
+  return true;
+}

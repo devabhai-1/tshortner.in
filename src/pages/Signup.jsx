@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import styles from './Auth.module.css';
 
 function Signup() {
   const { user, signup, googleLogin } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const refCode = (searchParams.get('ref') || '').toUpperCase();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,7 +43,7 @@ function Signup() {
 
     try {
       // This will create auth user, update profile, and create RTDB node
-      await signup(email.trim(), password, name.trim());
+      await signup(email.trim(), password, name.trim(), refCode);
       setSuccess('Account Successfully Created! Redirecting to Dashboard...');
       setTimeout(() => navigate('/dashboard'), 1500);
     } catch (err) {
@@ -65,7 +67,7 @@ function Signup() {
     setGoogleLoading(true);
 
     try {
-      await googleLogin();
+      await googleLogin(refCode);
       setSuccess('Google Signup successful! Redirecting to Dashboard...');
       setTimeout(() => navigate('/dashboard'), 1500);
     } catch (err) {
