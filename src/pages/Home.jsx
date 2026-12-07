@@ -382,6 +382,80 @@ function Home() {
         </Reveal>
       </section>
 
+      {/* Ecosystem Clearing — TShortner ke saare parts kaise milkar kaam karte hain */}
+      <section className={styles.ecoSection}>
+        <Reveal>
+          <h2 className={styles.sectionTitle}>
+            TShortner <span className={styles.gradText}>Ecosystem</span>
+          </h2>
+          <p className={styles.sectionSub}>
+            Ek system, teen cheezein — web panel, Telegram bots aur Android player. Sab
+            ek hi data par chalte hain, isliye earning har jagah sync rehti hai.
+          </p>
+        </Reveal>
+
+        <div className={styles.ecoGrid}>
+          <Reveal delay={80}>
+            <div className={styles.ecoCard}>
+              <div className={styles.ecoIcon} aria-hidden>🌐</div>
+              <h3>tshortner.in (Web Panel)</h3>
+              <p>
+                Main dashboard yahi hai — signup, short links banao, live stats dekho,
+                wallet se withdraw karo. Referral link share karo, referred users ki
+                10% kamai aapki. Saara data Firebase RTDB me store hota hai.
+              </p>
+              <div className={styles.ecoTag}>Web · React</div>
+            </div>
+          </Reveal>
+
+          <Reveal delay={160}>
+            <div className={styles.ecoCard}>
+              <div className={styles.ecoIcon} aria-hidden>🤖</div>
+              <h3>DShortner (Telegram Bots)</h3>
+              <p>
+                <strong>/start</strong> bhejo aur apna registered email de do — bot
+                automatically aapke account se link jod deta hai. Phir Terabox / Diskwale
+                link bhejo, bot turant short link bana deta hai:
+                <code>teraboxlinke.com/t/&lt;code&gt;</code> ya
+                <code>diskwale.com/app/&lt;id&gt;</code>. Click aata hai to ad page →
+                <code>open.tshortner.in/s/&lt;id&gt;</code> → asli video, earning
+                aapke panel me add. Bots: <em>dshortner, dshortner1, dshortner3</em>
+                + Terabox wale <em>tshortner1/2</em>.
+              </p>
+              <div className={styles.ecoTag}>Telegram · Python</div>
+            </div>
+          </Reveal>
+
+          <Reveal delay={240}>
+            <div className={styles.ecoCard}>
+              <div className={styles.ecoIcon} aria-hidden>📱</div>
+              <h3>T-Player (Android App)</h3>
+              <p>
+                Link par tap karte hi <strong>T-Player</strong> khol jata hai aur video
+                app ke andar play ho jaati hai — koi third-party page nahi. Deep links:
+                <code>tshortner://video/&lt;id&gt;</code>,
+                <code>tshortner.in/video/&lt;id&gt;</code>. App R2 mirror se playable
+                URL nikalta hai, device ki apni media library bhi manage karta hai,
+                aur ads se earning hoti hai.
+              </p>
+              <div className={styles.ecoTag}>Android · Flutter</div>
+            </div>
+          </Reveal>
+        </div>
+
+        <Reveal delay={120}>
+          <div className={styles.ecoFlow}>
+            <span className={styles.ecoFlowStep}>Link bhejo (Bot)</span>
+            <span className={styles.ecoFlowArrow}>→</span>
+            <span className={styles.ecoFlowStep}>Short + Ad Page</span>
+            <span className={styles.ecoFlowArrow}>→</span>
+            <span className={styles.ecoFlowStep}>Video Play (T-Player)</span>
+            <span className={styles.ecoFlowArrow}>→</span>
+            <span className={styles.ecoFlowStep}>Earning Panel Me</span>
+          </div>
+        </Reveal>
+      </section>
+
       {/* Final CTA */}
       <section className={styles.ctaSection}>
         <Reveal>
