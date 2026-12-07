@@ -100,6 +100,7 @@ function Home() {
   const users = useCountUp(52400);
   const links = useCountUp(1284000);
   const clicks = useCountUp(96300000);
+  const liveNow = useCountUp(600, 2200);
 
   useEffect(() => {
     if (user) navigate('/dashboard');
@@ -130,24 +131,23 @@ function Home() {
 
   return (
     <div className={styles.page}>
-      {/* Ambient AI background */}
-      <div className={styles.aurora} aria-hidden>
-        <div className={`${styles.orb} ${styles.orb1}`} />
-        <div className={`${styles.orb} ${styles.orb2}`} />
-        <div className={`${styles.orb} ${styles.orb3}`} />
-        <div className={styles.gridOverlay} />
-      </div>
+      {/* Simple professional background */}
+      <div className={styles.bgGlow} aria-hidden />
 
       <header className={styles.topNav}>
         <div className={styles.topNavInner}>
           <div className={styles.brand}>
             <BrandMark size={42} className={styles.brandLogoImg} />
             <div>
-              <div className={styles.brandTextMain}>TShortner</div>
+              <div className={styles.brandTextMain}>
+                TShortner India
+                <span className={styles.brandDot} />
+              </div>
               <div className={styles.brandTextSub}>Smart URL &amp; Earning Panel</div>
             </div>
           </div>
           <nav className={styles.topNavLinks}>
+            <Link to="/refrel">Referral</Link>
             <Link to="/login">Login</Link>
             <Link to="/signup">Signup</Link>
             <Link to="/dashboard" className={styles.navCta}>Dashboard</Link>
@@ -157,9 +157,15 @@ function Home() {
 
       <section className={styles.hero}>
         <div className={styles.heroInner}>
-          <div className={styles.badge}>
-            <span className={styles.badgePulse} />
-            India ka AI-powered Short Link Earning Panel
+          <div className={styles.badges}>
+            <div className={styles.badge}>
+              <span className={styles.badgePulse} />
+              India ka AI-powered Short Link Earning Panel
+            </div>
+            <div className={`${styles.badge} ${styles.liveBadge}`}>
+              <span className={styles.liveDot} />
+              {liveNow.toLocaleString('en-IN')} LIVE NOW
+            </div>
           </div>
           <h1 className={styles.heroTitle}>
             Traffic ko <span className={styles.gradText}>tracked earning</span> me badlo
@@ -202,6 +208,13 @@ function Home() {
         </div>
 
         <div className={styles.statsStrip}>
+          <div className={styles.statItem}>
+            <div className={styles.statValue}>
+              <span className={styles.livePulse}>●</span> {liveNow.toLocaleString('en-IN')}
+            </div>
+            <div className={styles.statLabel}>Live Right Now</div>
+          </div>
+          <div className={styles.statDivider} />
           <div className={styles.statItem}>
             <div className={styles.statValue}>{users.toLocaleString('en-IN')}+</div>
             <div className={styles.statLabel}>Active Users</div>
