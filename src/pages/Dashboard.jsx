@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ref, get, update, onValue } from 'firebase/database';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import { emailToKey, formatMoney, formatNumber, formatDateLabel } from '../firebase/utils';
+import { emailToKey, formatMoney, formatNumber, formatDateLabel, ensureUserNode } from '../firebase/utils';
 import { ComposedChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -198,7 +198,21 @@ function Dashboard() {
         const snap = await get(userRef);
 
         if (!snap.exists()) {
-          setError('Aapke account ka dashboard abhi ready nahi hai — thodi der baad dobara try karo, ya signup page se account dobara register karo.');
+          // Naya user (e.g. Google se) — RTDB node abhi create nahi hua tha
+          // (popup sign-in node-create se tez ho jata hai). Yahan node banao
+          // — jisme $1 welcome bonus bhi credit hota hai — phir dobara load karo.
+          let healed = false;
+          try {
+            await ensureUserNode(user);
+            healed = true; // "new" ho ya "existing" — dono me node ab exist karta hai
+          } catch (healErr) {
+            console.warn('Dashboard self-heal nahi ho paya:', healErr);
+          }
+          if (healed) {
+            loadDashboardData();
+            return;
+          }
+          setError('Aapke account ka dashboard abhi ready nahi hai — thodi der baad dobara try karo.');
           setProfileChecked(true);
           setLoading(false);
           return;
