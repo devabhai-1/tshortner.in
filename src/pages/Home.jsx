@@ -382,6 +382,24 @@ function Home() {
         </Reveal>
       </section>
 
+      {/* Final CTA */}
+      <section className={styles.ctaSection}>
+        <Reveal>
+          <div className={styles.ctaCard}>
+            <h2 className={styles.ctaTitle}>
+              Aaj hi apna <span className={styles.gradText}>Earning Panel</span> start karo
+            </h2>
+            <p className={styles.ctaText}>Free signup, Google se 30 second me — links banao, kamai shuru karo.</p>
+            <div className={styles.ctaBtns}>
+              <button type="button" className={`${styles.btn} ${styles.btnGoogle}`} onClick={handleGoogleLogin} disabled={googleLoading}>
+                <span className={styles.g}>G</span> Continue with Google
+              </button>
+              <Link to="/signup" className={`${styles.btn} ${styles.btnPrimary}`}>Create Account</Link>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
       {/* Ecosystem Clearing — TShortner ke saare parts kaise milkar kaam karte hain */}
       <section className={styles.ecoSection}>
         <Reveal>
@@ -452,24 +470,6 @@ function Home() {
             <span className={styles.ecoFlowStep}>Video Play (T-Player)</span>
             <span className={styles.ecoFlowArrow}>→</span>
             <span className={styles.ecoFlowStep}>Earning Panel Me</span>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* Final CTA */}
-      <section className={styles.ctaSection}>
-        <Reveal>
-          <div className={styles.ctaCard}>
-            <h2 className={styles.ctaTitle}>
-              Aaj hi apna <span className={styles.gradText}>Earning Panel</span> start karo
-            </h2>
-            <p className={styles.ctaText}>Free signup, Google se 30 second me — links banao, kamai shuru karo.</p>
-            <div className={styles.ctaBtns}>
-              <button type="button" className={`${styles.btn} ${styles.btnGoogle}`} onClick={handleGoogleLogin} disabled={googleLoading}>
-                <span className={styles.g}>G</span> Continue with Google
-              </button>
-              <Link to="/signup" className={`${styles.btn} ${styles.btnPrimary}`}>Create Account</Link>
-            </div>
           </div>
         </Reveal>
       </section>
