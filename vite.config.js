@@ -12,12 +12,10 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           const p = String(id).split('node_modules/').pop() || ''
-          if (p.startsWith('recharts') || p.startsWith('@n')) return 'charts'
-          if (p.startsWith('hls.js')) return 'hls'
-          if (p.startsWith('@firebase') || p.startsWith('firebase')) return 'firebase'
-          if (p.startsWith('react-dom')) return 'vendor'
-          if (p === 'react') return 'vendor'
-          if (p.startsWith('react-router')) return 'vendor'
+          // saari react family ek hi chunk — alag instances banne se page crash hota hai
+          if (p.startsWith('react')) return 'vendor'
+          // firebase self-contained hai, safely alag
+          if (p.startsWith('@firebase') || p === 'firebase') return 'firebase'
         },
       },
     },
