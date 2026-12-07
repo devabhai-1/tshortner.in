@@ -87,6 +87,7 @@ function Dashboard() {
   const [planEnabled, setPlanEnabled] = useState(false);
   const [planUrl, setPlanUrl] = useState('');
   const [planSaving, setPlanSaving] = useState(false);
+  const [welcomeBonus, setWelcomeBonus] = useState(0);
   const [planNote, setPlanNote] = useState('');
   const [filterClicks, setFilterClicks] = useState({
     total: 0,
@@ -144,6 +145,7 @@ function Dashboard() {
           overallCPM: dash.overallCPM || 0,
           withdrawnAmount: dash.withdrawnAmount || wallet.totalWithdrawn || 0
         });
+        setWelcomeBonus(Number(profile.welcomeBonus) || 0);
 
         // Process daily data (EXACT same as HTML)
         const entries = Object.entries(dailyMap);
@@ -361,6 +363,18 @@ function Dashboard() {
             earning yahan dikhegi. Withdraw <Link to="/wallet">Wallet</Link> se ($10 min).
           </p>
         </aside>
+
+        {welcomeBonus > 0 && (
+          <div className={styles.welcomeBanner}>
+            <div className={styles.welcomeBannerCoin}>
+              <span>${welcomeBonus}</span>
+            </div>
+            <div>
+              <strong>Aapka Welcome Bonus credit ho gaya! 🎉</strong>
+              <p>$ {formatMoney(welcomeBonus)} free me aapke wallet me add kar diya gaya hai. Short links share karke aur earning badhao.</p>
+            </div>
+          </div>
+        )}
 
         {error && <div className={styles.error}>{error}</div>}
 

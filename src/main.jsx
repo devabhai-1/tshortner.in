@@ -33,10 +33,8 @@ function registerServiceWorker() {
           if (newWorker) {
             newWorker.addEventListener('statechange', () => {
               if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                console.log('🔄 New service worker available')
-                if (window.confirm('New version available! Reload to update?')) {
-                  window.location.reload()
-                }
+                console.log('🔄 New service worker available, activating on next load')
+                newWorker.postMessage({ type: 'SKIP_WAITING' })
               }
             })
           }
@@ -52,10 +50,7 @@ function registerServiceWorker() {
   })
 }
 
-async function bootstrap() {
-  await runCacheVersionMigration()
-  registerServiceWorker()
-
+function bootstrap() {
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <BrowserRouter>
@@ -65,6 +60,10 @@ async function bootstrap() {
       </BrowserRouter>
     </React.StrictMode>,
   )
+
+  // Non-blocking: page pehle render hua, migration + SW background me
+  runCacheVersionMigration()
+  registerServiceWorker()
 }
 
 bootstrap()

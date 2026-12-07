@@ -41,6 +41,13 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
+// Page se aaya SKIP_WAITING message par bhi turant activate hoke claim karo
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((names) =>

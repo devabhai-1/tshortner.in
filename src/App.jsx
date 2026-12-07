@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -10,12 +11,12 @@ import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Refrel from './pages/Refrel'
 
-// Protected Pages
-import Dashboard from './pages/Dashboard'
-import Links from './pages/Links'
-import Wallet from './pages/Wallet'
-import Profile from './pages/Profile'
-import Support from './pages/Support'
+// Heavy pages (recharts / hls.js) — lazy load so home stays fast
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Links = lazy(() => import('./pages/Links'))
+const Wallet = lazy(() => import('./pages/Wallet'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Support = lazy(() => import('./pages/Support'))
 
 // Static Pages (Shortner)
 import Privacy from './pages/Privacy'
@@ -27,6 +28,10 @@ import ProfilePublic from './pages/ProfilePublic'
 import PlayerPrivacy from './pages/PlayerPrivacy'
 import PlayerTerms from './pages/PlayerTerms'
 import PlayerContact from './pages/PlayerContact'
+
+const LazyPage = ({ children }) => (
+  <Suspense fallback={null}>{children}</Suspense>
+)
 
 function App() {
   return (
@@ -56,27 +61,27 @@ function App() {
         {/* Protected Routes (Require Login) */}
         <Route path="/dashboard" element={
           <ProtectedRoute>
-            <Dashboard />
+            <LazyPage><Dashboard /></LazyPage>
           </ProtectedRoute>
         } />
         <Route path="/links" element={
           <ProtectedRoute>
-            <Links />
+            <LazyPage><Links /></LazyPage>
           </ProtectedRoute>
         } />
         <Route path="/wallet" element={
           <ProtectedRoute>
-            <Wallet />
+            <LazyPage><Wallet /></LazyPage>
           </ProtectedRoute>
         } />
         <Route path="/profile/manage" element={
           <ProtectedRoute>
-            <Profile />
+            <LazyPage><Profile /></LazyPage>
           </ProtectedRoute>
         } />
         <Route path="/support/manage" element={
           <ProtectedRoute>
-            <Support />
+            <LazyPage><Support /></LazyPage>
           </ProtectedRoute>
         } />
       </Routes>

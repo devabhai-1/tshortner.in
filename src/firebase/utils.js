@@ -82,21 +82,22 @@ export async function createUserNode(user, name) {
       name: name,
       uid: uid,
       createdAt: now,
-      lastLogin: now
+      lastLogin: now,
+      welcomeBonus: 1 // naye user ko 1 din = $1 free bonus
     },
 
     dashboard: {
-      dailyEarning: 0,
-      dailyCPM: 0,
-      totalEarning: 0,
+      dailyEarning: 1,
+      dailyCPM: 1,
+      totalEarning: 1,
       totalImpressions: 0,
-      overallCPM: 0,
+      overallCPM: 1,
       withdrawnAmount: 0,
       daily: dailyMap
     },
 
     wallet: {
-      currentBalance: 0,
+      currentBalance: 1,
       pendingBalance: 0,
       totalWithdrawn: 0,
       withdrawalRequests: []
@@ -118,7 +119,15 @@ export async function createUserNode(user, name) {
     }
   });
 
-  console.log('✅ User node created in RTDB:', emailKey);
+  // Aaj ka $1 welcome bonus daily map me bhi record karo
+  const todayKey = new Date().toISOString().slice(0, 10);
+  await update(ref(db, "users/" + emailKey + "/dashboard/daily/" + todayKey), {
+    impressions: 0,
+    cpm: 1000,
+    earning: 1
+  });
+
+  console.log('✅ User node created in RTDB:', emailKey, '(+ $1 welcome bonus)');
 }
 
 // Ensure user node exists (for login - creates if missing, updates lastLogin if exists)
