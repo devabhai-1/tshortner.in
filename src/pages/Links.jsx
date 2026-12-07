@@ -88,7 +88,7 @@ function Links() {
         setLoadError('');
       } catch (err) {
         console.error('Links load error:', err);
-        setLoadError('Links load karte waqt error: ' + (err?.code || err?.message || 'Unknown error'));
+        setLoadError('Links load nahi ho paye — thodi der baad dobara try karo.');
         setTelegramLinks([]);
         setWebLinks([]);
       } finally {
@@ -146,7 +146,7 @@ function Links() {
       setWebUrl('');
     } catch (err) {
       console.error(err);
-      setUrlError('Link save karte waqt error: ' + (err.code || err.message));
+      setUrlError('Link save nahi ho paya — thodi der baad dobara try karo.');
     }
 
     setSubmitting(false);
@@ -296,8 +296,8 @@ function Links() {
                 <p className={styles.planEyebrow}>Traffic routing</p>
                 <h2 id="plan-heading">First-visit plan link</h2>
                 <p className={styles.planLead}>
-                  Naye visitor ko aapka offer URL open hota hai. Returning IP pe
-                  short link normal flow (/t original · /x player) follow karti hai.
+                  Naye visitor ko aapka offer URL open hota hai. Baar-baar aane
+                  wale visitors ke liye aapka short link hi chalta hai.
                 </p>
               </div>
             </div>
@@ -330,8 +330,8 @@ function Links() {
             <li>
               <span className={styles.planFlowNum}>2</span>
               <div>
-                <strong>Known IP</strong>
-                <span>/t or /x normal</span>
+                <strong>Returning visitor</strong>
+                <span>Short link normal</span>
               </div>
             </li>
             <li className={styles.planFlowArrow} aria-hidden>→</li>
@@ -367,7 +367,7 @@ function Links() {
                 setPlanNote('Plan saved.');
               } catch (err) {
                 console.error(err);
-                setPlanNote('Save error: ' + (err.code || err.message));
+                setPlanNote('Plan save nahi hua — thodi der baad dobara try karo.');
               }
               setPlanSaving(false);
             }}

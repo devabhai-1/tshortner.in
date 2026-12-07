@@ -167,7 +167,7 @@ function Home() {
       console.error('Google login error:', err);
       let errorMsg = 'Google login fail ho gaya.';
       if (err.code === 'auth/unauthorized-domain') {
-        errorMsg = 'Firebase Authentication → Settings → Authorized domains me apna domain add karo.';
+        errorMsg = 'Google login abhi enabled nahi hai — thodi der baad dobara try karo.';
       }
       showMsg(errorMsg, 'error');
     } finally {
@@ -420,7 +420,7 @@ function Home() {
               <p>
                 Main dashboard yahi hai — signup, short links banao, live stats dekho,
                 wallet se withdraw karo. Referral link share karo, referred users ki
-                10% kamai aapki. Saara data Firebase RTDB me store hota hai.
+                10% kamai aapki. Saara data aapke account se securely jude rehta hai.
               </p>
               <div className={styles.ecoTag}>Web · React</div>
             </div>
@@ -433,12 +433,10 @@ function Home() {
               <p>
                 <strong>/start</strong> bhejo aur apna registered email de do — bot
                 automatically aapke account se link jod deta hai. Phir Terabox / Diskwale
-                link bhejo, bot turant short link bana deta hai:
-                <code>teraboxlinke.com/t/&lt;code&gt;</code> ya
-                <code>diskwale.com/app/&lt;id&gt;</code>. Click aata hai to ad page →
-                <code>open.tshortner.in/s/&lt;id&gt;</code> → asli video, earning
-                aapke panel me add. Bots: <em>dshortner, dshortner1, dshortner3</em>
-                + Terabox wale <em>tshortner1/2</em>.
+                link bhejo, bot turant ek short link bana deta hai. Visitor par click
+                hone par pehle ad page khulta hai, phir asli video — aur earning seedha
+                aapke panel me add ho jaati hai. Bots: <em>dshortner, dshortner1,
+                dshortner3</em> + Terabox wale <em>tshortner1/2</em>.
               </p>
               <div className={styles.ecoTag}>Telegram · Python</div>
             </div>
@@ -450,11 +448,10 @@ function Home() {
               <h3>T-Player (Android App)</h3>
               <p>
                 Link par tap karte hi <strong>T-Player</strong> khol jata hai aur video
-                app ke andar play ho jaati hai — koi third-party page nahi. Deep links:
-                <code>tshortner://video/&lt;id&gt;</code>,
-                <code>tshortner.in/video/&lt;id&gt;</code>. App R2 mirror se playable
-                URL nikalta hai, device ki apni media library bhi manage karta hai,
-                aur ads se earning hoti hai.
+                app ke andar play ho jaati hai — koi third-party page nahi. Aapke
+                share kiye links par tap karte hi app me video khul jaati hai, device
+                ki apni media library bhi manage karta hai, aur ads se earning hoti
+                hai.
               </p>
               <div className={styles.ecoTag}>Android · Flutter</div>
             </div>

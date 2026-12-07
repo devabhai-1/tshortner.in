@@ -114,7 +114,7 @@ function Dashboard() {
         const snap = await get(userRef);
 
         if (!snap.exists()) {
-          setError('Database node nahi mila. Pehle signup page se user create hua hona chahiye.');
+          setError('Aapke account ka dashboard abhi ready nahi hai — thodi der baad dobara try karo, ya signup page se account dobara register karo.');
           setProfileChecked(true);
           setLoading(false);
           return;
@@ -165,7 +165,7 @@ function Dashboard() {
         setLoading(false);
       } catch (err) {
         console.error('Dashboard load error:', err);
-        setError('Dashboard load karte waqt error: ' + (err.code || err.message));
+        setError('Dashboard load nahi ho paya — thodi der baad dobara try karo.');
         setProfileChecked(true);
         setLoading(false);
       }
@@ -378,11 +378,10 @@ function Dashboard() {
         >
           <div className={styles.tClicksHead}>
             <div>
-              <p className={styles.planEyebrow}>Filter bot · /t/ only</p>
+              <p className={styles.planEyebrow}>Live traffic</p>
               <h2 id="t-clicks-heading">Short link clicks</h2>
               <p className={styles.tClicksLead}>
-                Sirf <code>/t/</code> visits count hote hain — live update. /x aur /v yahan
-                nahi dikhte.
+                Aapke short links par aaye clicks — live update hote rehte hain.
               </p>
             </div>
             <span className={styles.tClicksLive} aria-live="polite">
@@ -394,12 +393,12 @@ function Dashboard() {
             <div className={styles.tClicksStat}>
               <span className={styles.tClicksLabel}>Today</span>
               <strong className={styles.tClicksValue}>{formatNumber(filterClicks.daily)}</strong>
-              <span className={styles.tClicksSub}>Daily /t/ clicks (IST)</span>
+              <span className={styles.tClicksSub}>Clicks today (IST)</span>
             </div>
             <div className={styles.tClicksStat}>
               <span className={styles.tClicksLabel}>All time</span>
               <strong className={styles.tClicksValue}>{formatNumber(filterClicks.total)}</strong>
-              <span className={styles.tClicksSub}>Total /t/ clicks</span>
+              <span className={styles.tClicksSub}>Clicks since start</span>
             </div>
           </div>
           <p className={styles.tClicksFoot}>
@@ -711,7 +710,7 @@ function Dashboard() {
               <div>
                 <h2>Daily Performance (Last 90 Days)</h2>
                 <span>
-                  Date-wise impressions, CPM, earning + live <code>/t/</code> clicks.
+                  Date-wise impressions, CPM, earning aur clicks.
                 </span>
               </div>
               <span className={styles.badge}>Timezone: IST · Currency: USD</span>
@@ -722,7 +721,7 @@ function Dashboard() {
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Clicks (/t/)</th>
+                    <th>Clicks</th>
                     <th>Impressions</th>
                     <th>Daily CPM ($)</th>
                     <th>Daily Earning ($)</th>
@@ -735,7 +734,7 @@ function Dashboard() {
                         <div className={styles.guidedEmpty}>
                           <p className={styles.guidedEmptyTitle}>Abhi koi daily row nahi</p>
                           <p className={styles.guidedEmptyText}>
-                            /t/ clicks ya impressions aate hi date-wise yahan list hogi.
+                            Clicks ya impressions aate hi date-wise yahan list hogi.
                           </p>
                           <div className={styles.guideMini}>
                             <span>1. Create link</span>
@@ -769,7 +768,7 @@ function Dashboard() {
 
             <p className={styles.note}>
               {dailyPerformanceRows.length > 0
-                ? `Last ${dailyPerformanceRows.length} days · /t/ clicks live update.`
+                ? `Last ${dailyPerformanceRows.length} days · clicks live update.`
                 : error
                   ? error
                   : 'Create link → share → earn. Stats auto fill honge.'}
@@ -781,7 +780,7 @@ function Dashboard() {
                 className={styles.optionBtn}
                 onClick={() => {
                   const csv = [
-                    ['Date', 'Clicks (/t/)', 'Impressions', 'Daily CPM ($)', 'Daily Earning ($)'],
+                    ['Date', 'Clicks', 'Impressions', 'Daily CPM ($)', 'Daily Earning ($)'],
                     ...dailyPerformanceRows.map((row) => [
                       formatDateLabel(row.dateKey),
                       row.clicks,
@@ -809,7 +808,7 @@ function Dashboard() {
                   setCopyFeedback('');
                   try {
                     const text = dailyPerformanceRows.map((row) =>
-                      `${formatDateLabel(row.dateKey)} | Clicks(/t/): ${formatNumber(row.clicks)} | Impressions: ${formatNumber(row.impressions)} | CPM: $${formatMoney(row.cpm)} | Earning: $${formatMoney(row.earning)}`
+                      `${formatDateLabel(row.dateKey)} | Clicks: ${formatNumber(row.clicks)} | Impressions: ${formatNumber(row.impressions)} | CPM: $${formatMoney(row.cpm)} | Earning: $${formatMoney(row.earning)}`
                     ).join('\n');
                     await navigator.clipboard.writeText(text);
                     setCopyFeedback('Copied!');

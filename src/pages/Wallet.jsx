@@ -102,7 +102,7 @@ function Wallet() {
       .then(() => setLoading(false))
       .catch((err) => {
         console.error('Wallet load error:', err);
-        setWalletError('Wallet load karte waqt error: ' + (err?.code || err?.message || 'Unknown error'));
+        setWalletError('Wallet load nahi hui — thodi der baad dobara try karo.');
         setWalletState({ currentBalance: 0, pendingBalance: 0, totalWithdrawn: 0 });
         setHistory([]);
         setLoading(false);
@@ -240,7 +240,7 @@ function Wallet() {
       
     } catch (err) {
       console.error(err);
-      setFormError("Withdraw request save karte waqt error: " + (err.code || err.message));
+      setFormError("Withdraw request save nahi hui — thodi der baad dobara try karo.");
     }
 
     setSubmitting(false);

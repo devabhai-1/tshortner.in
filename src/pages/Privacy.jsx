@@ -38,12 +38,12 @@ function Privacy() {
         <section>
           <h2>3. Data Storage & Security</h2>
           <p>
-            Tumhara sara data Firebase Realtime Database me securely store hota hai.
+            Tumhara sara data secure servers par encrypted rakha jata hai.
             Hum industry-standard encryption aur security practices follow karte hain.
           </p>
           <ul>
             <li>Data encrypted in transit (HTTPS)</li>
-            <li>Firebase authentication for secure access</li>
+            <li>Secure authentication ke saath access control</li>
             <li>Regular security audits</li>
             <li>No third-party data selling</li>
           </ul>

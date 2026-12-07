@@ -48,7 +48,7 @@ function Signup() {
       setTimeout(() => navigate('/dashboard'), 1500);
     } catch (err) {
       console.error('Signup error:', err);
-      let errorMsg = 'Signup failed: ' + (err.code || err.message);
+      let errorMsg = 'Signup nahi ho paya — thodi der baad dobara try karo.';
       if (err.code === 'auth/email-already-in-use') {
         errorMsg = 'Ye email pehle se use ho rahi hai.';
       } else if (err.code === 'auth/weak-password') {

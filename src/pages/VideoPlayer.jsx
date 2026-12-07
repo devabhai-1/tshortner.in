@@ -254,7 +254,7 @@ export default function VideoPlayer() {
           Link ID: <strong>{validId}</strong>
         </p>
         <p className={styles.footSmall}>
-          T Player = R2 mirror (fast). Terabox = original link open.tshortner.in se.
+          T Player fast streaming deta hai. Terabox wala button original video link khulta hai.
         </p>
       </div>
     </div>
