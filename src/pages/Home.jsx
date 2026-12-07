@@ -1,8 +1,94 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BrandMark from '../components/BrandMark';
 import styles from './Home.module.css';
+
+function useCountUp(target, duration = 1600, started = true) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (!started) return;
+    let raf;
+    const t0 = performance.now();
+    const tick = (now) => {
+      const p = Math.min((now - t0) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setValue(Math.round(target * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration, started]);
+  return value;
+}
+
+function useReveal() {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { setVisible(true); io.disconnect(); } },
+      { threshold: 0.12 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, visible];
+}
+
+const FEATURES = [
+  { icon: '🔗', title: 'Instant Short Links', desc: 'Long URL paste karo — chhota, clean, trackable link turant ban jata hai.' },
+  { icon: '📊', title: 'Live Stats', desc: 'Har click, impression aur source real-time dashboard me — bina refresh.' },
+  { icon: '💰', title: 'CPM Earning', desc: 'Har 1000 valid views par payout. Daily, total aur country-wise rates clear.' },
+  { icon: '🪙', title: 'Wallet & Payout', desc: 'Balance ek jagah, withdrawal requests trackable — sab automatic.' },
+  { icon: '🤖', title: 'AI-Quality Traffic', desc: 'Fake aur bot traffic filter hota hai — sirf valid impressions ginte jate hain.' },
+  { icon: '⚡', title: 'Blazing Fast', desc: 'Edge delivery + smart redirect — seconds me results, zero lag.' },
+];
+
+const CPM_ROWS = [
+  { flag: '🇺🇸', name: 'United States', rate: '$8.50 - $12.00', tier: 'Premium' },
+  { flag: '🇬🇧', name: 'United Kingdom', rate: '$7.00 - $10.50', tier: 'Premium' },
+  { flag: '🇨🇦', name: 'Canada', rate: '$6.50 - $9.50', tier: 'Premium' },
+  { flag: '🇦🇺', name: 'Australia', rate: '$6.00 - $9.00', tier: 'Premium' },
+  { flag: '🇩🇪', name: 'Germany', rate: '$5.50 - $8.00', tier: 'High' },
+  { flag: '🇫🇷', name: 'France', rate: '$5.00 - $7.50', tier: 'High' },
+  { flag: '🇳🇱', name: 'Netherlands', rate: '$4.50 - $7.00', tier: 'High' },
+  { flag: '🇸🇪', name: 'Sweden', rate: '$4.50 - $7.00', tier: 'High' },
+  { flag: '🇯🇵', name: 'Japan', rate: '$4.00 - $6.50', tier: 'High' },
+  { flag: '🇸🇬', name: 'Singapore', rate: '$4.00 - $6.00', tier: 'High' },
+  { flag: '🇮🇹', name: 'Italy', rate: '$3.50 - $5.50', tier: 'Medium' },
+  { flag: '🇪🇸', name: 'Spain', rate: '$3.50 - $5.50', tier: 'Medium' },
+  { flag: '🇮🇳', name: 'India', rate: '$1.50 - $3.00', tier: 'Medium' },
+  { flag: '🇧🇷', name: 'Brazil', rate: '$1.20 - $2.50', tier: 'Medium' },
+  { flag: '🇲🇽', name: 'Mexico', rate: '$1.00 - $2.00', tier: 'Standard' },
+  { flag: '🇵🇭', name: 'Philippines', rate: '$0.80 - $1.80', tier: 'Standard' },
+  { flag: '🇻🇳', name: 'Vietnam', rate: '$0.70 - $1.50', tier: 'Standard' },
+  { flag: '🇮🇩', name: 'Indonesia', rate: '$0.60 - $1.20', tier: 'Standard' },
+  { flag: '🇵🇰', name: 'Pakistan', rate: '$0.50 - $1.00', tier: 'Standard' },
+  { flag: '🇧🇩', name: 'Bangladesh', rate: '$0.40 - $0.80', tier: 'Standard' },
+];
+
+function tierClass(tier) {
+  if (tier === 'Premium') return styles.tierPremium;
+  if (tier === 'High') return styles.tierHigh;
+  if (tier === 'Medium') return styles.tierMedium;
+  return styles.tierStandard;
+}
+
+function Reveal({ children, className = '', delay = 0 }) {
+  const [ref, visible] = useReveal();
+  return (
+    <div
+      ref={ref}
+      className={`${styles.reveal} ${visible ? styles.revealVisible : ''} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
 
 function Home() {
   const { user, googleLogin } = useAuth();
@@ -11,32 +97,25 @@ function Home() {
   const [msgType, setMsgType] = useState('success');
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  // Auth state watcher - redirect to dashboard if already logged in
+  const users = useCountUp(52400);
+  const links = useCountUp(1284000);
+  const clicks = useCountUp(96300000);
+
   useEffect(() => {
-    if (user) {
-      navigate('/dashboard');
-    }
+    if (user) navigate('/dashboard');
   }, [user, navigate]);
 
-  const showMsg = (text, type = 'success') => {
-    setMsg(text);
-    setMsgType(type);
-  };
+  const showMsg = (text, type = 'success') => { setMsg(text); setMsgType(type); };
 
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     setMsg('');
-    
     try {
       const result = await googleLogin();
-      if (result.mode === 'new') {
-        showMsg('Account created successfully! Dashboard open ho raha hai...', 'success');
-      } else {
-        showMsg('Account loaded successfully! Dashboard open ho raha hai...', 'success');
-      }
-      setTimeout(() => {
-        navigate('/dashboard');
-      }, 1500);
+      showMsg(result.mode === 'new'
+        ? 'Account created successfully! Dashboard open ho raha hai...'
+        : 'Account loaded successfully! Dashboard open ho raha hai...', 'success');
+      setTimeout(() => navigate('/dashboard'), 1500);
     } catch (err) {
       console.error('Google login error:', err);
       let errorMsg = 'Google login fail ho gaya.';
@@ -44,12 +123,21 @@ function Home() {
         errorMsg = 'Firebase Authentication → Settings → Authorized domains me apna domain add karo.';
       }
       showMsg(errorMsg, 'error');
+    } finally {
       setGoogleLoading(false);
     }
   };
 
   return (
     <div className={styles.page}>
+      {/* Ambient AI background */}
+      <div className={styles.aurora} aria-hidden>
+        <div className={`${styles.orb} ${styles.orb1}`} />
+        <div className={`${styles.orb} ${styles.orb2}`} />
+        <div className={`${styles.orb} ${styles.orb3}`} />
+        <div className={styles.gridOverlay} />
+      </div>
+
       <header className={styles.topNav}>
         <div className={styles.topNavInner}>
           <div className={styles.brand}>
@@ -59,25 +147,26 @@ function Home() {
               <div className={styles.brandTextSub}>Smart URL &amp; Earning Panel</div>
             </div>
           </div>
-
           <nav className={styles.topNavLinks}>
             <Link to="/login">Login</Link>
             <Link to="/signup">Signup</Link>
-            <Link to="/dashboard" className={styles.navCta}>
-              Dashboard
-            </Link>
+            <Link to="/dashboard" className={styles.navCta}>Dashboard</Link>
           </nav>
         </div>
       </header>
 
       <section className={styles.hero}>
-        <div className={styles.heroBg} aria-hidden />
         <div className={styles.heroInner}>
-          <p className={styles.heroBrand}>TShortner</p>
-          <h1 className={styles.heroTitle}>Traffic ko tracked earning me badlo</h1>
+          <div className={styles.badge}>
+            <span className={styles.badgePulse} />
+            India ka AI-powered Short Link Earning Panel
+          </div>
+          <h1 className={styles.heroTitle}>
+            Traffic ko <span className={styles.gradText}>tracked earning</span> me badlo
+          </h1>
           <p className={styles.heroText}>
-            Short links, live stats, aur wallet — ek panel se. Share karo, clicks track
-            hote hain, payout clear rehta hai.
+            Short links, live stats aur wallet — ek premium panel se. Share karo,
+            clicks track hote hain, payout clear rehta hai.
           </p>
 
           <div className={styles.heroCtas}>
@@ -87,282 +176,177 @@ function Home() {
               onClick={handleGoogleLogin}
               disabled={googleLoading}
             >
-              <span className={styles.g}>G</span>
-              <span>{googleLoading ? 'Connecting…' : 'Continue with Google'}</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              {googleLoading ? 'Connecting…' : 'Continue with Google'}
             </button>
             <div className={styles.heroSecondary}>
-              <Link to="/login" className={`${styles.btnLink} ${styles.btn} ${styles.btnPrimary}`}>
-                Login
-              </Link>
-              <Link to="/signup" className={`${styles.btnLink} ${styles.btn} ${styles.btnOutline}`}>
-                Create account
-              </Link>
+              <Link to="/login" className={`${styles.btn} ${styles.btnPrimary}`}>Login</Link>
+              <Link to="/signup" className={`${styles.btn} ${styles.btnOutline}`}>Create Account</Link>
             </div>
           </div>
 
           {msg ? (
-            <div
-              className={`${styles.msg} ${msgType === 'error' ? styles.error : styles.success}`}
-            >
+            <div className={`${styles.msg} ${msgType === 'error' ? styles.error : styles.success}`}>
               {msg}
             </div>
           ) : null}
 
           <p className={styles.heroMini}>
-            Google se pehli baar login = account auto create. Purana data same email pe load
-            hota hai.
+            Google se pehli baar login = account auto create. Purana data same email pe load hota hai.
           </p>
+        </div>
+
+        <div className={styles.statsStrip}>
+          <div className={styles.statItem}>
+            <div className={styles.statValue}>{users.toLocaleString('en-IN')}+</div>
+            <div className={styles.statLabel}>Active Users</div>
+          </div>
+          <div className={styles.statDivider} />
+          <div className={styles.statItem}>
+            <div className={styles.statValue}>{(links / 1000).toFixed(0)}K+</div>
+            <div className={styles.statLabel}>Short Links</div>
+          </div>
+          <div className={styles.statDivider} />
+          <div className={styles.statItem}>
+            <div className={styles.statValue}>{(clicks / 1000000).toFixed(1)}M+</div>
+            <div className={styles.statLabel}>Tracked Clicks</div>
+          </div>
         </div>
       </section>
 
-      <section className={styles.infoSectionWrapper}>
-        <div>
-          <h2 className={styles.infoSectionTitle}>Shortner Kya Hai?</h2>
-          <p className={styles.infoSectionSubtitle}>
-            Long URLs ko short, trackable aur earning wale links me convert karein. Ek
-            panel se Telegram, WhatsApp, website — sab control.
+      {/* Features */}
+      <section className={styles.features}>
+        <Reveal>
+          <h2 className={styles.sectionTitle}>
+            Ek Panel, <span className={styles.gradText}>Har Cheez</span>
+          </h2>
+          <p className={styles.sectionSub}>
+            Shortner, tracking, earning aur payout — sab ek jagah, super smooth.
           </p>
+        </Reveal>
+
+        <div className={styles.featuresGrid}>
+          {FEATURES.map((f, i) => (
+            <Reveal key={f.title} delay={i * 90}>
+              <div className={styles.featureCard}>
+                <div className={styles.featureIcon}>{f.icon}</div>
+                <h3>{f.title}</h3>
+                <p>{f.desc}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className={styles.howSection}>
+        <Reveal>
+          <h2 className={styles.sectionTitle}>
+            Kaise <span className={styles.gradText}>Kaam Karta Hai?</span>
+          </h2>
+        </Reveal>
+        <div className={styles.stepsRow}>
+          {['Long URL paste karo — movie, file, Terabox, koi bhi link',
+            'System chhota, clean short link generate karta hai',
+            'Click par impression track hota hai, phir redirect — earning add'].map((s, i) => (
+            <Reveal key={i} delay={i * 140}>
+              <div className={styles.stepCard}>
+                <div className={styles.stepNumber}>{i + 1}</div>
+                <p>{s}</p>
+              </div>
+            </Reveal>
+          ))}
         </div>
 
-        <div className={styles.infoSectionGrid}>
-          <div className={styles.infoCard}>
-            <h2>Shortner Kaise Kaam Karta Hai?</h2>
-
-            <div className={styles.conceptStep}>
-              <div className={styles.stepNumber}>1</div>
-              <div className={styles.stepContent}>
-                <h3>Long URL Dalte Hain</h3>
-                <p>
-                  Aap apna long URL (movie link, file link, Terabox link, ya koi bhi link)
-                  paste karte hain.
-                </p>
-              </div>
-            </div>
-
-            <div className={styles.conceptStep}>
-              <div className={styles.stepNumber}>2</div>
-              <div className={styles.stepContent}>
-                <h3>Short Link Generate Hota Hai</h3>
-                <p>
-                  System automatically ek <strong>chhota, clean short link</strong> bana deta
-                  hai jo share karna easy hota hai.
-                </p>
-              </div>
-            </div>
-
-            <div className={styles.conceptStep}>
-              <div className={styles.stepNumber}>3</div>
-              <div className={styles.stepContent}>
-                <h3>Track &amp; Redirect</h3>
-                <p>
-                  Click par system pehle <strong>impression track</strong> karta hai, phir
-                  original URL par redirect.
-                </p>
-              </div>
-            </div>
-
-            <div className={styles.benefitsSection}>
-              <h3 className={styles.benefitsTitle}>Kyun Use Karein?</h3>
-              <ul className={styles.infoList}>
-                <li>Clean short links</li>
-                <li>Har click ka record</li>
-                <li>Real-time dashboard</li>
-                <li>Source-wise performance</li>
-                <li>Fast &amp; secure</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className={styles.infoCard}>
-            <h2>Earning System</h2>
-
-            <div className={styles.earningExplanation}>
+        <Reveal delay={200}>
+          <div className={styles.earningCallout}>
+            <div>
+              <h3>💰 CPM Earning System</h3>
               <p>
-                <strong>CPM</strong> ke base par earning —{' '}
-                <strong>har 1000 valid views</strong> par payout.
+                <strong>Har 1000 valid views</strong> par payout — sirf quality traffic.
+                Fake / bot filter hota hai, isliye earnings stable aur genuine rehti hain.
               </p>
             </div>
+            <Link to="/signup" className={`${styles.btn} ${styles.btnPrimary}`}>
+              Free Me Shuru Karo
+            </Link>
+          </div>
+        </Reveal>
+      </section>
 
-            <div className={styles.conceptStep}>
-              <div className={styles.stepNumber}>1</div>
-              <div className={styles.stepContent}>
-                <h3>Click Track</h3>
-                <p>User short link par click karta hai — system track karta hai.</p>
-              </div>
-            </div>
+      {/* CPM Rates */}
+      <section className={styles.cpmSection}>
+        <Reveal>
+          <h2 className={styles.sectionTitle}>
+            Country-wise <span className={styles.gradText}>CPM Rates</span>
+          </h2>
+          <p className={styles.sectionSub}>
+            Quality traffic aur country ke base par rates decide hote hain.
+          </p>
+        </Reveal>
 
-            <div className={styles.conceptStep}>
-              <div className={styles.stepNumber}>2</div>
-              <div className={styles.stepContent}>
-                <h3>Impression Count</h3>
-                <p>Valid traffic count; fake / bot filter.</p>
-              </div>
-            </div>
+        <Reveal delay={120}>
+          <div className={styles.cpmTableWrapper}>
+            <table className={styles.cpmTable}>
+              <thead>
+                <tr>
+                  <th>Country</th>
+                  <th>CPM Rate (USD)</th>
+                  <th>Tier</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CPM_ROWS.map((r) => (
+                  <tr key={r.name}>
+                    <td><span className={styles.flag}>{r.flag}</span> {r.name}</td>
+                    <td className={tierClass(r.tier)}>{r.rate}</td>
+                    <td><span className={`${styles.tierBadge} ${tierClass(r.tier)}`}>{r.tier}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Reveal>
 
-            <div className={styles.conceptStep}>
-              <div className={styles.stepNumber}>3</div>
-              <div className={styles.stepContent}>
-                <h3>Earning Add</h3>
-                <p>
-                  Valid impressions earning me add — daily / total / CPM dashboard me clear.
-                </p>
-              </div>
-            </div>
+        <Reveal delay={200}>
+          <div className={styles.cpmNote}>
+            <strong>Note:</strong> Ye rates approximate hain aur quality, traffic source,
+            aur performance ke base par vary kar sakte hain. Actual rates account
+            performance aur traffic quality ke hisab se decide hote hain.
+          </div>
+        </Reveal>
+      </section>
 
-            <div className={styles.benefitsSection}>
-              <h3 className={styles.benefitsTitle}>Important</h3>
-              <ul className={styles.infoList}>
-                <li>Sirf valid traffic</li>
-                <li>CPM quality pe depend</li>
-                <li>Live stats</li>
-                <li>Quality = stable earn</li>
-              </ul>
+      {/* Final CTA */}
+      <section className={styles.ctaSection}>
+        <Reveal>
+          <div className={styles.ctaCard}>
+            <h2 className={styles.ctaTitle}>
+              Aaj hi apna <span className={styles.gradText}>Earning Panel</span> start karo
+            </h2>
+            <p className={styles.ctaText}>Free signup, Google se 30 second me — links banao, kamai shuru karo.</p>
+            <div className={styles.ctaBtns}>
+              <button type="button" className={`${styles.btn} ${styles.btnGoogle}`} onClick={handleGoogleLogin} disabled={googleLoading}>
+                <span className={styles.g}>G</span> Continue with Google
+              </button>
+              <Link to="/signup" className={`${styles.btn} ${styles.btnPrimary}`}>Create Account</Link>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
-      {/* CPM Rates by Country */}
-      <section className={styles.cpmSection}>
-        <div className={styles.cpmHeader}>
-          <h2 className={styles.cpmTitle}>Country-wise CPM Rates</h2>
-          <p className={styles.cpmSubtitle}>
-            Har country ke liye CPM rate alag hoti hai. Quality traffic aur country ke base par rates decide hote hain.
-          </p>
-        </div>
-
-        <div className={styles.cpmTableWrapper}>
-          <table className={styles.cpmTable}>
-            <thead>
-              <tr>
-                <th>Country</th>
-                <th>CPM Rate (USD)</th>
-                <th>Tier</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>🇺🇸 United States</td>
-                <td className={styles.cpmHigh}>$8.50 - $12.00</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierPremium}>Premium</span></td>
-              </tr>
-              <tr>
-                <td>🇬🇧 United Kingdom</td>
-                <td className={styles.cpmHigh}>$7.00 - $10.50</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierPremium}>Premium</span></td>
-              </tr>
-              <tr>
-                <td>🇨🇦 Canada</td>
-                <td className={styles.cpmHigh}>$6.50 - $9.50</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierPremium}>Premium</span></td>
-              </tr>
-              <tr>
-                <td>🇦🇺 Australia</td>
-                <td className={styles.cpmHigh}>$6.00 - $9.00</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierPremium}>Premium</span></td>
-              </tr>
-              <tr>
-                <td>🇩🇪 Germany</td>
-                <td className={styles.cpmMedium}>$5.50 - $8.00</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierHigh}>High</span></td>
-              </tr>
-              <tr>
-                <td>🇫🇷 France</td>
-                <td className={styles.cpmMedium}>$5.00 - $7.50</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierHigh}>High</span></td>
-              </tr>
-              <tr>
-                <td>🇳🇱 Netherlands</td>
-                <td className={styles.cpmMedium}>$4.50 - $7.00</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierHigh}>High</span></td>
-              </tr>
-              <tr>
-                <td>🇸🇪 Sweden</td>
-                <td className={styles.cpmMedium}>$4.50 - $7.00</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierHigh}>High</span></td>
-              </tr>
-              <tr>
-                <td>🇯🇵 Japan</td>
-                <td className={styles.cpmMedium}>$4.00 - $6.50</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierHigh}>High</span></td>
-              </tr>
-              <tr>
-                <td>🇸🇬 Singapore</td>
-                <td className={styles.cpmMedium}>$4.00 - $6.00</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierHigh}>High</span></td>
-              </tr>
-              <tr>
-                <td>🇮🇹 Italy</td>
-                <td className={styles.cpmMedium}>$3.50 - $5.50</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierMedium}>Medium</span></td>
-              </tr>
-              <tr>
-                <td>🇪🇸 Spain</td>
-                <td className={styles.cpmMedium}>$3.50 - $5.50</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierMedium}>Medium</span></td>
-              </tr>
-              <tr>
-                <td>🇮🇳 India</td>
-                <td className={styles.cpmLow}>$1.50 - $3.00</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierMedium}>Medium</span></td>
-              </tr>
-              <tr>
-                <td>🇧🇷 Brazil</td>
-                <td className={styles.cpmLow}>$1.20 - $2.50</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierMedium}>Medium</span></td>
-              </tr>
-              <tr>
-                <td>🇲🇽 Mexico</td>
-                <td className={styles.cpmLow}>$1.00 - $2.00</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierStandard}>Standard</span></td>
-              </tr>
-              <tr>
-                <td>🇵🇭 Philippines</td>
-                <td className={styles.cpmLow}>$0.80 - $1.80</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierStandard}>Standard</span></td>
-              </tr>
-              <tr>
-                <td>🇻🇳 Vietnam</td>
-                <td className={styles.cpmLow}>$0.70 - $1.50</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierStandard}>Standard</span></td>
-              </tr>
-              <tr>
-                <td>🇮🇩 Indonesia</td>
-                <td className={styles.cpmLow}>$0.60 - $1.20</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierStandard}>Standard</span></td>
-              </tr>
-              <tr>
-                <td>🇵🇰 Pakistan</td>
-                <td className={styles.cpmLow}>$0.50 - $1.00</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierStandard}>Standard</span></td>
-              </tr>
-              <tr>
-                <td>🇧🇩 Bangladesh</td>
-                <td className={styles.cpmLow}>$0.40 - $0.80</td>
-                <td><span className={styles.tierBadge + ' ' + styles.tierStandard}>Standard</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div className={styles.cpmNote}>
-          <p>
-            <strong>Note:</strong> Ye rates approximate hain aur quality, traffic source, aur performance ke base par vary kar sakte hain. 
-            Actual rates account performance aur traffic quality ke hisab se decide hote hain.
-          </p>
-        </div>
-      </section>
-
-      {/* FOOTER */}
       <footer className={styles.miniFooter}>
         © <span>{new Date().getFullYear()}</span> TShortner
         <div style={{ marginTop: '0.5rem' }}>
           <Link to="/privacy">Privacy Policy</Link> •
-          <Link to="/terms">Terms & Conditions</Link>
+          <Link to="/terms">Terms &amp; Conditions</Link>
         </div>
-        <div className={styles.footerSmallText}>
-          Safe short-link panel — quality traffic only.
-        </div>
+        <div className={styles.footerSmallText}>Safe short-link panel — quality traffic only.</div>
       </footer>
     </div>
   );
