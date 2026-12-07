@@ -191,6 +191,17 @@
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
 }
 
+[data-theme="light"] .logoutBtn {
+  background: rgba(225, 29, 72, 0.08);
+  border-color: rgba(225, 29, 72, 0.35);
+  color: #e11d48;
+}
+
+[data-theme="light"] .logoutBtn:hover {
+  background: rgba(225, 29, 72, 0.16);
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.2);
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
   .navInner {

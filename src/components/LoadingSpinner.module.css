@@ -156,7 +156,8 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) rotate(var(--angle, 0deg)) translateY(calc(-1 * var(--radius, 100px)));
+  --radius: 100px;
+  transform: translate(-50%, -50%) rotate(var(--angle, 0deg)) translateY(calc(-1 * var(--radius)));
   box-shadow: 
     0 0 10px rgba(34, 197, 94, 0.8),
     0 0 20px rgba(34, 197, 94, 0.5),
@@ -168,7 +169,8 @@
 .orbitSmall {
   width: 14px;
   height: 14px;
-  box-shadow: 
+  --radius: 70px;
+  box-shadow:
     0 0 8px rgba(34, 197, 94, 0.7),
     0 0 15px rgba(34, 197, 94, 0.4);
 }
@@ -513,12 +515,19 @@
   .orbitCircle {
     width: 16px;
     height: 16px;
-    transform: translate(-50%, -50%) rotate(var(--angle, 0deg)) translateY(calc(-1 * var(--radius, 75px)));
+    --radius: 75px;
+    box-shadow:
+      0 0 6px rgba(34, 197, 94, 0.6),
+      0 0 12px rgba(34, 197, 94, 0.3);
   }
 
   .orbitSmall {
     width: 12px;
     height: 12px;
+    --radius: 50px;
+    box-shadow:
+      0 0 5px rgba(34, 197, 94, 0.5),
+      0 0 10px rgba(34, 197, 94, 0.25);
   }
 
   .rotatingDots {

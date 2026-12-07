@@ -22,17 +22,17 @@ function LoadingSpinner({ message = 'Loading...' }) {
           </div>
           
           {/* Orbiting Circles - Outer Ring */}
-          <div className={styles.orbitCircle} style={{ '--delay': '0s', '--angle': '0deg', '--radius': '110px' }}></div>
-          <div className={styles.orbitCircle} style={{ '--delay': '0.2s', '--angle': '72deg', '--radius': '110px' }}></div>
-          <div className={styles.orbitCircle} style={{ '--delay': '0.4s', '--angle': '144deg', '--radius': '110px' }}></div>
-          <div className={styles.orbitCircle} style={{ '--delay': '0.6s', '--angle': '216deg', '--radius': '110px' }}></div>
-          <div className={styles.orbitCircle} style={{ '--delay': '0.8s', '--angle': '288deg', '--radius': '110px' }}></div>
+          <div className={styles.orbitCircle} style={{ '--delay': '0s', '--angle': '0deg' }}></div>
+          <div className={styles.orbitCircle} style={{ '--delay': '0.2s', '--angle': '72deg' }}></div>
+          <div className={styles.orbitCircle} style={{ '--delay': '0.4s', '--angle': '144deg' }}></div>
+          <div className={styles.orbitCircle} style={{ '--delay': '0.6s', '--angle': '216deg' }}></div>
+          <div className={styles.orbitCircle} style={{ '--delay': '0.8s', '--angle': '288deg' }}></div>
           
           {/* Orbiting Circles - Inner Ring */}
-          <div className={`${styles.orbitCircle} ${styles.orbitSmall}`} style={{ '--delay': '0.1s', '--angle': '45deg', '--radius': '70px' }}></div>
-          <div className={`${styles.orbitCircle} ${styles.orbitSmall}`} style={{ '--delay': '0.3s', '--angle': '135deg', '--radius': '70px' }}></div>
-          <div className={`${styles.orbitCircle} ${styles.orbitSmall}`} style={{ '--delay': '0.5s', '--angle': '225deg', '--radius': '70px' }}></div>
-          <div className={`${styles.orbitCircle} ${styles.orbitSmall}`} style={{ '--delay': '0.7s', '--angle': '315deg', '--radius': '70px' }}></div>
+          <div className={`${styles.orbitCircle} ${styles.orbitSmall}`} style={{ '--delay': '0.1s', '--angle': '45deg' }}></div>
+          <div className={`${styles.orbitCircle} ${styles.orbitSmall}`} style={{ '--delay': '0.3s', '--angle': '135deg' }}></div>
+          <div className={`${styles.orbitCircle} ${styles.orbitSmall}`} style={{ '--delay': '0.5s', '--angle': '225deg' }}></div>
+          <div className={`${styles.orbitCircle} ${styles.orbitSmall}`} style={{ '--delay': '0.7s', '--angle': '315deg' }}></div>
           
           {/* Rotating Dots Around Center */}
           <div className={styles.rotatingDots}>

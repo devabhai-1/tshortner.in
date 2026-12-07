@@ -64,30 +64,43 @@
     <!-- Disable Auto Translate (Optional) -->
     <meta name="google" content="notranslate" />
     
-    <!-- Prevent FOUC (Flash of Unstyled Content) -->
+    <!-- Prevent FOUC (Flash of Unstyled Content) — theme match karta hai -->
+    <script>
+      try {
+        var t = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
     <style>
       /* Prevent Flash of Unstyled Content */
       body {
         margin: 0;
         padding: 0;
-        background-color: #0f0f1e;
-        color: #ffffff;
+        background-color: #f4f7fd;
+        color: #0b1220;
         font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
       }
-      
+      html[data-theme='dark'] body {
+        background-color: #070a16;
+        color: #eef2fb;
+      }
+
       #root {
         min-height: 100vh;
         width: 100%;
       }
-      
+
       /* Loading State */
       .loading-screen {
         display: flex;
         justify-content: center;
         align-items: center;
         min-height: 100vh;
+        background: linear-gradient(135deg, #f4f7fd 0%, #eef3fb 100%);
+      }
+      html[data-theme='dark'] .loading-screen {
         background: linear-gradient(135deg, #0f0f1e 0%, #1a1a2e 100%);
       }
     </style>

@@ -807,47 +807,15 @@
 .bottomText a {
   color: var(--accent);
   text-decoration: none;
-  font-weight: 700;
-  font-size: 1.15rem;
-  background: linear-gradient(135deg, var(--accent), rgba(34, 197, 94, 0.8));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  position: relative;
-  display: inline-block;
-  transition: all 0.3s ease;
+  font-weight: 600;
+  font-size: 1rem;
+  transition: color 0.2s ease;
   margin-left: 0.25rem;
 }
 
-[data-theme="light"] .bottomText a {
-  background: linear-gradient(135deg, #0084ff, #0052d4);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-weight: 700;
-}
-
-.bottomText a::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--accent), rgba(34, 197, 94, 0.8));
-  transition: width 0.3s ease;
-}
-
-[data-theme="light"] .bottomText a::after {
-  background: linear-gradient(90deg, #0084ff, #0052d4);
-}
-
 .bottomText a:hover {
-  transform: translateY(-1px);
-}
-
-.bottomText a:hover::after {
-  width: 100%;
+  color: var(--accent-hover);
+  text-decoration: underline;
 }
 
 .backLink {
@@ -855,12 +823,13 @@
   margin-top: 1rem;
   font-size: 0.8rem;
   text-align: center;
-  color: #6b7280;
+  color: var(--text-muted);
   text-decoration: none;
+  transition: color 0.2s ease;
 }
 
 .backLink:hover {
-  color: #e5e7eb;
+  color: var(--accent);
 }
 
 /* Keep referral badge for SignupReferral component */

@@ -67,7 +67,7 @@ export default function PlayerContact() {
             <div className={styles.contactCard}>
               <h3>⏱️ Response Time</h3>
               <p>Support operating hours:</p>
-              <span style={{ color: '#FFC400', fontWeight: 'bold', fontSize: '0.9rem' }}>
+              <span className={styles.responseTime}>
                 Within 24 - 48 Hours
               </span>
             </div>
@@ -78,70 +78,49 @@ export default function PlayerContact() {
         <section>
           <h2>Send Developer a Message</h2>
           {submitted ? (
-            <div className={styles.highlightBox} style={{ borderColor: '#10B981', background: 'rgba(16, 185, 129, 0.1)' }}>
-              <p style={{ color: '#10B981', fontWeight: 'bold' }}>
+            <div className={`${styles.highlightBox} ${styles.feedbackSuccessBox}`}>
+              <p>
                 ✅ Thank you for contacting T-Player support! Your message has been received. Our team will review your report shortly.
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '1rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: '#8C96A5', marginBottom: '6px' }}>Your Name (Optional)</label>
+            <form onSubmit={handleSubmit} className={styles.feedbackForm}>
+              <div className={styles.feedbackRow}>
+                <div className={styles.feedbackField}>
+                  <label>
+                    Your Name (Optional)
+                  </label>
                   <input
+                    className={styles.feedbackInput}
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="E.g. Dev"
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      background: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      color: '#FFF',
-                      fontSize: '0.9rem',
-                      outline: 'none',
-                    }}
                   />
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: '#8C96A5', marginBottom: '6px' }}>Email Address *</label>
+                <div className={styles.feedbackField}>
+                  <label>
+                    Email Address *
+                  </label>
                   <input
+                    className={styles.feedbackInput}
                     type="email"
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="yourname@gmail.com"
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      background: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      color: '#FFF',
-                      fontSize: '0.9rem',
-                      outline: 'none',
-                    }}
                   />
                 </div>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: '#8C96A5', marginBottom: '6px' }}>Subject</label>
+              <div className={styles.feedbackField}>
+                <label>
+                  Subject
+                </label>
                 <select
+                  className={styles.feedbackSelect}
                   value={formData.subject}
                   onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    background: '#161B22',
-                    border: '1px solid rgba(255, 255, 255, 0.15)',
-                    color: '#FFF',
-                    fontSize: '0.9rem',
-                    outline: 'none',
-                  }}
                 >
                   <option value="Bug Report">🐛 Bug Report / Crash</option>
                   <option value="Feature Request">💡 Feature Request / Improvement</option>
@@ -151,43 +130,21 @@ export default function PlayerContact() {
                 </select>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: '#8C96A5', marginBottom: '6px' }}>Message Description *</label>
+              <div className={styles.feedbackField}>
+                <label>
+                  Message Description *
+                </label>
                 <textarea
+                  className={styles.feedbackTextarea}
                   required
                   rows={4}
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                   placeholder="Describe your issue or feedback in detail (e.g. phone model, video format)..."
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.15)',
-                    color: '#FFF',
-                    fontSize: '0.9rem',
-                    outline: 'none',
-                    resize: 'vertical',
-                  }}
                 />
               </div>
 
-              <button
-                type="submit"
-                style={{
-                  alignSelf: 'flex-start',
-                  padding: '10px 24px',
-                  borderRadius: '8px',
-                  background: '#FFC400',
-                  color: '#000',
-                  fontWeight: 'bold',
-                  fontSize: '0.95rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  marginTop: '6px',
-                }}
-              >
+              <button type="submit" className={styles.feedbackSubmit}>
                 Send Message &rarr;
               </button>
             </form>
@@ -197,22 +154,22 @@ export default function PlayerContact() {
         {/* Frequently Asked Questions */}
         <section>
           <h2>Frequently Asked Questions</h2>
-          <div style={{ marginTop: '1rem' }}>
-            <h3 style={{ fontSize: '1rem', color: '#FFF', marginBottom: '4px' }}>
+          <div className={styles.faqBlock}>
+            <h3 className={styles.faqQuestion}>
               Q: Why does T-Player need Storage & Media permissions?
             </h3>
             <p>
               T-Player is an on-device player. It needs media permissions solely to scan and list videos, photos, and music saved on your phone storage so you can watch them without uploading anything.
             </p>
 
-            <h3 style={{ fontSize: '1rem', color: '#FFF', marginBottom: '4px', marginTop: '1rem' }}>
+            <h3 className={styles.faqQuestion}>
               Q: Does T-Player upload my private photos or videos?
             </h3>
             <p>
               <strong>Never.</strong> T-Player operates completely offline for local media. Your personal files never leave your device.
             </p>
 
-            <h3 style={{ fontSize: '1rem', color: '#FFF', marginBottom: '4px', marginTop: '1rem' }}>
+            <h3 className={styles.faqQuestion}>
               Q: How do I stream a Terabox or web video URL?
             </h3>
             <p>

@@ -2,14 +2,16 @@
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
-  align-items: center;
   justify-content: center;
   padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
   background: radial-gradient(1200px 600px at 50% -10%, #1e2547 0%, #0f0f1e 55%);
   color: #fff;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+/* center vertically jab content chhota ho, overflow par top-aligned ho jaaye */
+.box { margin: auto; }
 
 .box {
   width: 100%;
@@ -205,4 +207,10 @@
   font-size: 11px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.38);
+}
+
+@media (max-width: 400px) {
+  .options {
+    grid-template-columns: 1fr;
+  }
 }
