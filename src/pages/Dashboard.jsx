@@ -549,9 +549,6 @@ function Dashboard() {
           <div className={styles.heroGlow} aria-hidden />
           <div className={styles.heroTop}>
             <div>
-              <p className={styles.heroEyebrow}>
-                <span>Aaj ka earning</span>
-              </p>
               <div className={styles.heroEarning}>
                 <span className={styles.heroCurrency}>$</span>
                 <span className={styles.heroAmount}>{dailyEarningAnimated.toFixed(2)}</span>
