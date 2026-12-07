@@ -157,15 +157,14 @@ function Home() {
 
       <section className={styles.hero}>
         <div className={styles.heroInner}>
-          <div className={styles.badges}>
-            <div className={styles.badge}>
-              <span className={styles.badgePulse} />
-              India ka AI-powered Short Link Earning Panel
-            </div>
-            <div className={`${styles.badge} ${styles.liveBadge}`}>
-              <span className={styles.liveDot} />
-              {liveNow.toLocaleString('en-IN')} LIVE NOW
-            </div>
+          <div className={styles.liveBadge}>
+            <span className={styles.liveDot} />
+            <span className={styles.liveNumber}>{liveNow.toLocaleString('en-IN')}</span>
+            <span className={styles.liveLabel}>LIVE NOW</span>
+          </div>
+          <div className={styles.badge}>
+            <span className={styles.badgePulse} />
+            India ka AI-powered Short Link Earning Panel
           </div>
           <h1 className={styles.heroTitle}>
             Traffic ko <span className={styles.gradText}>tracked earning</span> me badlo

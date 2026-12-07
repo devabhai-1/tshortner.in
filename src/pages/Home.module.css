@@ -153,18 +153,10 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-.badges {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-bottom: 1.6rem;
-}
-
 .badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.55rem;
   padding: 0.5rem 1.1rem;
   border-radius: 999px;
@@ -174,6 +166,8 @@
   font-size: 0.8rem;
   font-weight: 600;
   backdrop-filter: blur(8px);
+  margin: 0 auto 1.4rem;
+  width: fit-content;
 }
 
 [data-theme='light'] .badge {
@@ -198,19 +192,54 @@
 
 /* Live "600 LIVE NOW" badge */
 .liveBadge {
-  background: linear-gradient(135deg, rgba(5, 150, 105, 0.18), rgba(0, 132, 255, 0.14));
-  border: 1.5px solid rgba(16, 185, 129, 0.9);
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: linear-gradient(135deg, #064e3b, #047857);
+  border: 2px solid #10b981;
+  box-shadow: 0 8px 28px rgba(16, 185, 129, 0.5);
+  color: #d1fae5;
   font-weight: 800;
   letter-spacing: 0.04em;
+  padding: 0.85rem 1.6rem;
+  margin: 0 auto 1.4rem;
+  width: fit-content;
+  border-radius: 999px;
 }
 
 [data-theme='light'] .liveBadge {
-  background: linear-gradient(135deg, rgba(5, 150, 105, 0.14), rgba(0, 132, 255, 0.12));
-  border: 1.5px solid rgba(5, 150, 105, 0.9);
-  box-shadow: 0 0 14px rgba(5, 150, 105, 0.2);
-  color: #059669;
+  background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+  border: 2px solid #059669;
+  box-shadow: 0 8px 24px rgba(5, 150, 105, 0.35);
+  color: #065f46;
+}
+
+.liveNumber {
+  font-size: 1.9rem;
+  font-weight: 900;
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: #34d399;
+  text-shadow: 0 0 16px rgba(52, 211, 153, 0.6);
+}
+
+[data-theme='light'] .liveNumber {
+  color: #065f46;
+  text-shadow: none;
+}
+
+.liveLabel {
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #a7f3d0;
+}
+
+[data-theme='light'] .liveLabel {
+  color: #047857;
 }
 
 .liveDot {
