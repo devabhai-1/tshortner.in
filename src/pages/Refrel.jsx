@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase/config';
 import { ref, get } from 'firebase/database';
-import { emailToKey, getOrCreateReferralCode } from '../firebase/utils';
+import { emailToKey, getOrCreateReferralCode, formatMoney } from '../firebase/utils';
 import styles from './Auth.module.css';
 import rStyles from './Refrel.module.css';
 
@@ -19,12 +19,20 @@ function Refrel() {
       const snap = await get(ref(db, "referrals/" + c));
       if (!snap.exists()) { setReferrals([]); return; }
       const users = snap.val().users || {};
-      setReferrals(
-        Object.entries(users).map(([ek, v]) => ({
-          email: (v && v.email) || ek.replace(/,/g, "."),
-          createdAt: (v && v.createdAt) || null,
-        }))
-      );
+      const entries = Object.entries(users).map(([ek, v]) => ({
+        ek,
+        email: (v && v.email) || ek.replace(/,/g, "."),
+        createdAt: (v && v.createdAt) || null,
+      }));
+
+      // Fetch each referred user's totalEarning (10% commission)
+      const earningSnaps = await Promise.all(entries.map((e) =>
+        get(ref(db, "users/" + e.ek + "/dashboard/totalEarning"))
+      ));
+      setReferrals(entries.map((e, i) => ({
+        ...e,
+        totalEarning: earningSnaps[i] ? Number(earningSnaps[i].val()) || 0 : 0,
+      })));
     } catch {
       setReferrals([]);
     }
@@ -118,6 +126,12 @@ function Refrel() {
                   <div className={rStyles.statLabel}>Total Referred Users</div>
                 </div>
                 <div className={rStyles.statCard}>
+                  <div className={rStyles.statValue}>
+                    ₹{formatMoney(referrals ? referrals.reduce((sum, u) => sum + u.totalEarning, 0) * 0.1 : 0)}
+                  </div>
+                  <div className={rStyles.statLabel}>Aapki 10% Kamai (Referral Commission)</div>
+                </div>
+                <div className={rStyles.statCard}>
                   <div className={rStyles.statValue}>{code || '...'}</div>
                   <div className={rStyles.statLabel}>Aapka Referral Code</div>
                 </div>
@@ -150,12 +164,18 @@ function Refrel() {
                   <ul className={rStyles.userList}>
                     {referrals.map((u) => (
                       <li key={u.email}>
-                        <span>{u.email}</span>
-                        {u.createdAt && (
-                          <span className={rStyles.userDate}>
-                            {new Date(u.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                          </span>
-                        )}
+                        <div className={rStyles.userInfo}>
+                          <span>{u.email}</span>
+                          {u.createdAt && (
+                            <span className={rStyles.userDate}>
+                              {new Date(u.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                            </span>
+                          )}
+                        </div>
+                        <div className={rStyles.userEarning}>
+                          <span className={rStyles.earningLabel}>User ki 10% kamai aapko:</span>
+                          <span className={rStyles.earningValue}>₹{formatMoney(u.totalEarning * 0.1)}</span>
+                        </div>
                       </li>
                     ))}
                   </ul>
