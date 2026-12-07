@@ -90,12 +90,58 @@ function Reveal({ children, className = '', delay = 0 }) {
   );
 }
 
+function WelcomeOverlay({ onClose }) {
+  return (
+    <div className={styles.welcomeOverlay}>
+      <div className={styles.welcomeCard}>
+        <button type="button" className={styles.welcomeClose} onClick={onClose} aria-label="Close">✕</button>
+
+        <div className={styles.coinStage} aria-hidden>
+          <div className={styles.coinGlow} />
+          <div className={styles.coin}>
+            <span className={styles.coinFace}>$1</span>
+          </div>
+          <span className={`${styles.spark} ${styles.spark1}`}>✦</span>
+          <span className={`${styles.spark} ${styles.spark2}`}>✦</span>
+          <span className={`${styles.spark} ${styles.spark3}`}>✦</span>
+        </div>
+
+        <div className={styles.welcomeKicker}>WELCOME TO TSHORTNER</div>
+        <div className={styles.welcomeAmount}>
+          $1 <span className={styles.welcomeAmountLabel}>Bonus</span>
+        </div>
+        <p className={styles.welcomeText}>
+          Naye member ka apna welcome bonus. Abhi free account banao aur
+          earning shuru karo — links, stats, sab ek panel me.
+        </p>
+
+        <div className={styles.welcomeBtns}>
+          <Link to="/signup" className={`${styles.btn} ${styles.btnPrimary}`} onClick={onClose}>
+            Claim $1 &amp; Start Now
+          </Link>
+          <button type="button" className={styles.welcomeSkip} onClick={onClose}>
+            Abhi nahi
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Home() {
   const { user, googleLogin } = useAuth();
   const navigate = useNavigate();
   const [msg, setMsg] = useState('');
   const [msgType, setMsgType] = useState('success');
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(() => {
+    try { return sessionStorage.getItem('ts_wlcm') !== '1'; } catch { return true; }
+  });
+
+  const closeWelcome = () => {
+    setShowWelcome(false);
+    try { sessionStorage.setItem('ts_wlcm', '1'); } catch {}
+  };
 
   const users = useCountUp(52400);
   const links = useCountUp(1284000);
@@ -131,6 +177,8 @@ function Home() {
 
   return (
     <div className={styles.page}>
+      {showWelcome && <WelcomeOverlay onClose={closeWelcome} />}
+
       {/* Simple professional background */}
       <div className={styles.bgGlow} aria-hidden />
 
