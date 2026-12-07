@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { ref, get } from 'firebase/database';
+import { ref, get, set } from 'firebase/database';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { emailToKey, saveWebLink, formatDateFromTs } from '../firebase/utils';
@@ -26,6 +26,12 @@ function Links() {
   const [lastShortUrlForCopy, setLastShortUrlForCopy] = useState('');
   const [copyToast, setCopyToast] = useState('');
   const copyToastTimer = useRef(null);
+
+  // First-visit plan link (traffic routing)
+  const [planEnabled, setPlanEnabled] = useState(false);
+  const [planUrl, setPlanUrl] = useState('');
+  const [planSaving, setPlanSaving] = useState(false);
+  const [planNote, setPlanNote] = useState('');
 
   const extractCodeFromUrl = (url) => {
     const match = url.match(/\/s\/([a-zA-Z0-9_-]+)/);
@@ -66,13 +72,19 @@ function Links() {
 
       try {
         const emailKey = emailToKey(user.email);
-        const [tgLinks, webLinksData] = await Promise.all([
+        const [tgLinks, webLinksData, planSnap] = await Promise.all([
           loadTelegramLinks(emailKey),
-          loadWebLinks(emailKey)
+          loadWebLinks(emailKey),
+          get(ref(db, 'users/' + emailKey + '/filterPlan'))
         ]);
 
         setTelegramLinks(tgLinks);
         setWebLinks(webLinksData);
+        if (planSnap.exists()) {
+          const plan = planSnap.val() || {};
+          setPlanEnabled(!!plan.enabled);
+          setPlanUrl(String(plan.url || plan.link || ''));
+        }
         setLoadError('');
       } catch (err) {
         console.error('Links load error:', err);
@@ -268,6 +280,139 @@ function Links() {
               {outputNote ? <p className={styles.note}>{outputNote}</p> : null}
             </div>
           )}
+        </section>
+
+        {/* First-visit plan link — naye IP ko aapka offer URL pe */}
+        <section className={styles.planCard} aria-labelledby="plan-heading">
+          <div className={styles.planTop}>
+            <div className={styles.planIdentity}>
+              <div className={styles.planIcon} aria-hidden>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                  <path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.07" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </div>
+              <div>
+                <p className={styles.planEyebrow}>Traffic routing</p>
+                <h2 id="plan-heading">First-visit plan link</h2>
+                <p className={styles.planLead}>
+                  Naye visitor ko aapka offer URL open hota hai. Returning IP pe
+                  short link normal flow (/t original · /x player) follow karti hai.
+                </p>
+              </div>
+            </div>
+            <div className={styles.planSwitchWrap}>
+              <span className={planEnabled ? styles.planBadgeOn : styles.planBadgeOff} aria-live="polite">
+                {planEnabled ? 'Active' : 'Off'}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={planEnabled}
+                aria-label="Enable first-visit plan"
+                className={`${styles.planSwitch}${planEnabled ? ` ${styles.planSwitchOn}` : ''}`}
+                onClick={() => setPlanEnabled((v) => !v)}
+              >
+                <span className={styles.planSwitchKnob} />
+              </button>
+            </div>
+          </div>
+
+          <ol className={styles.planFlow} aria-label="How routing works">
+            <li>
+              <span className={styles.planFlowNum}>1</span>
+              <div>
+                <strong>New IP</strong>
+                <span>Plan link open</span>
+              </div>
+            </li>
+            <li className={styles.planFlowArrow} aria-hidden>→</li>
+            <li>
+              <span className={styles.planFlowNum}>2</span>
+              <div>
+                <strong>Known IP</strong>
+                <span>/t or /x normal</span>
+              </div>
+            </li>
+            <li className={styles.planFlowArrow} aria-hidden>→</li>
+            <li>
+              <span className={styles.planFlowNum}>3</span>
+              <div>
+                <strong>You earn</strong>
+                <span>Stats update</span>
+              </div>
+            </li>
+          </ol>
+
+          <form
+            className={styles.planForm}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!user?.email) return;
+              setPlanSaving(true);
+              setPlanNote('');
+              const urlVal = planUrl.trim();
+              if (planEnabled && !/^https?:\/\//i.test(urlVal)) {
+                setPlanNote('Enable ke liye valid http(s) URL chahiye.');
+                setPlanSaving(false);
+                return;
+              }
+              try {
+                const emailKey = emailToKey(user.email);
+                await set(ref(db, 'users/' + emailKey + '/filterPlan'), {
+                  enabled: !!planEnabled,
+                  url: urlVal,
+                  updatedAt: Date.now(),
+                });
+                setPlanNote('Plan saved.');
+              } catch (err) {
+                console.error(err);
+                setPlanNote('Save error: ' + (err.code || err.message));
+              }
+              setPlanSaving(false);
+            }}
+          >
+            <label className={styles.planField}>
+              <span>Destination URL</span>
+              <div className={styles.planUrlRow}>
+                <input
+                  type="url"
+                  placeholder="https://your-offer.com/landing"
+                  value={planUrl}
+                  onChange={(e) => setPlanUrl(e.target.value)}
+                  aria-label="New user plan URL"
+                  autoComplete="url"
+                />
+                <button
+                  type="button"
+                  className={styles.planCopyBtn}
+                  disabled={!planUrl.trim()}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(planUrl.trim());
+                      setPlanNote('Link copied.');
+                    } catch {
+                      setPlanNote('Copy fail.');
+                    }
+                  }}
+                >
+                  Copy
+                </button>
+              </div>
+            </label>
+            <div className={styles.planActions}>
+              <button type="submit" className={styles.planSaveBtn} disabled={planSaving}>
+                {planSaving ? 'Saving…' : 'Save plan'}
+              </button>
+              {planNote ? (
+                <span className={planNote.includes('saved') || planNote.includes('copied') ? styles.planOk : styles.planErr}>
+                  {planNote}
+                </span>
+              ) : (
+                <span className={styles.planHint}>Toggle on + valid URL, phir save.</span>
+              )}
+            </div>
+          </form>
         </section>
 
         {/* Telegram Bots */}

@@ -778,3 +778,357 @@ tbody tr:hover {
   gap: 0.5rem;
   justify-content: center;
 }
+
+/* First-visit plan link */
+@keyframes linksCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.planCard {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 60% at 100% 0%, var(--accent-soft), transparent 55%),
+    radial-gradient(ellipse 50% 50% at 0% 100%, rgba(139, 92, 246, 0.08), transparent 55%),
+    var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 1.15rem;
+  padding: 1.35rem 1.4rem 1.4rem;
+  margin-bottom: 1.35rem;
+  box-shadow: var(--shadow-card);
+  animation: linksCardIn 0.55s var(--ease-premium) both;
+}
+
+.planCard::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+  opacity: 0.9;
+}
+
+.planTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.planIdentity {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1;
+}
+
+.planIcon {
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.85rem;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--accent-gradient);
+  box-shadow: 0 10px 24px var(--glow);
+}
+
+.planEyebrow {
+  margin: 0 0 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.planIdentity h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 750;
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+}
+
+.planLead {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+  max-width: 36rem;
+}
+
+.planSwitchWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.planBadgeOn,
+.planBadgeOff {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.planBadgeOn {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+}
+
+.planBadgeOff {
+  background: rgba(148, 163, 184, 0.18);
+  color: #94a3b8;
+}
+
+[data-theme='light'] .planBadgeOn {
+  color: #15803d;
+}
+
+[data-theme='light'] .planBadgeOff {
+  color: #64748b;
+}
+
+.planSwitch {
+  width: 3.1rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.25);
+  padding: 0.15rem;
+  cursor: pointer;
+  transition: background 0.25s var(--ease-premium), border-color 0.25s ease;
+}
+
+.planSwitchOn {
+  background: var(--accent-gradient);
+  border-color: transparent;
+  box-shadow: 0 4px 12px var(--glow);
+}
+
+.planSwitchKnob {
+  display: block;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  transition: transform 0.25s var(--ease-premium);
+}
+
+.planSwitchOn .planSwitchKnob {
+  transform: translateX(1.3rem);
+}
+
+.planFlow {
+  list-style: none;
+  margin: 1.15rem 0 0;
+  padding: 0.85rem 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  border-radius: 0.9rem;
+  background: var(--accent-soft);
+  border: 1px solid var(--border-soft);
+}
+
+.planFlow li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.planFlow li strong {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.planFlow li span:not(.planFlowNum) {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-soft);
+}
+
+.planFlowNum {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.45rem;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--accent-gradient);
+}
+
+.planFlowArrow {
+  color: var(--text-soft);
+  opacity: 0.55;
+  font-weight: 600;
+  padding: 0 0.15rem;
+}
+
+.planForm {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.1rem;
+}
+
+.planField {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text-soft);
+}
+
+.planUrlRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.planField input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0.8rem 0.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-soft);
+  color: var(--text-main);
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.planField input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--ring-focus);
+}
+
+.planCopyBtn {
+  flex-shrink: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 0.75rem;
+  padding: 0 1rem;
+  background: transparent;
+  color: var(--text-main);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ease-premium);
+}
+
+.planCopyBtn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+
+.planCopyBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.planActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.planSaveBtn {
+  border: none;
+  border-radius: 0.75rem;
+  padding: 0.78rem 1.35rem;
+  background: var(--accent-gradient);
+  color: #fff;
+  font-weight: 750;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 10px 24px var(--glow);
+  transition: transform 0.22s var(--ease-premium), box-shadow 0.22s ease;
+}
+
+.planSaveBtn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px var(--glow);
+}
+
+.planSaveBtn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.planHint {
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.planOk {
+  font-size: 0.85rem;
+  color: #4ade80;
+  font-weight: 650;
+}
+
+.planErr {
+  font-size: 0.85rem;
+  color: #f87171;
+  font-weight: 650;
+}
+
+[data-theme='light'] .planBadgeOn {
+  color: #15803d;
+}
+
+[data-theme='light'] .planOk {
+  color: #15803d;
+}
+
+[data-theme='light'] .planErr {
+  color: #dc2626;
+}
+
+[data-theme='light'] .planField input {
+  background: var(--surface-1);
+  border-color: var(--border-soft);
+  color: #0f172a;
+}
+
+@media (max-width: 640px) {
+  .planUrlRow {
+    flex-direction: column;
+  }
+
+  .planCopyBtn {
+    min-height: 44px;
+  }
+
+  .planFlowArrow {
+    display: none;
+  }
+}
