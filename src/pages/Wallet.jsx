@@ -3,12 +3,15 @@ import { ref, get, push, set, update } from 'firebase/database';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { emailToKey, formatMoney, formatDateFromTs } from '../firebase/utils';
+import { COUNTRIES } from '../data/countries';
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import styles from './Wallet.module.css';
 
 /** User minimum withdrawal amount (USD). Admin panel bhi isi limit ko follow karta hai. */
 const MIN_WITHDRAW_USD = 10;
+const METHOD_FEES = { PayPal: 0.07, Binance: 0.08 };
+const METHODS_BY_COUNTRY = { IN: ['UPI', 'Bank'], other: ['PayPal', 'Binance'] };
 
 function Wallet() {
   const { user } = useAuth();
@@ -22,6 +25,7 @@ function Wallet() {
   });
   
   const [history, setHistory] = useState([]);
+  const [paymentDetails, setPaymentDetails] = useState({});
   
   // Form state
   const [amount, setAmount] = useState('0.00');
@@ -92,7 +96,31 @@ function Wallet() {
 
     list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     setHistory(list);
+
+    const savedPd = data.paymentDetails;
+    if (savedPd && typeof savedPd === 'object') {
+      setPaymentDetails(savedPd);
+    }
   };
+
+  const [payoutCountry, setPayoutCountry] = useState('IN');
+  const [detailsNote, setDetailsNote] = useState('');
+
+  useEffect(() => {
+    if (!Object.keys(paymentDetails).length) return;
+    const saved = paymentDetails;
+    setPayoutCountry(saved.country || 'IN');
+    setMethod(saved.method || 'UPI');
+    setAccount(saved.account || '');
+    setBankName(saved.bankName || '');
+    setAccountNumber(saved.accountNumber || '');
+    setIfscCode(saved.ifscCode || '');
+    setAccountHolderName(saved.accountHolderName || '');
+    setDetailsNote('Purani payout details pre-filled hain — naya address chahiye to fields edit karo, bas request submit karo.');
+  }, [paymentDetails]);
+
+  const countryMethods = payoutCountry === 'IN' ? METHODS_BY_COUNTRY.IN : METHODS_BY_COUNTRY.other;
+  const activeMethod = countryMethods.includes(method) ? method : countryMethods[0];
 
   useEffect(() => {
     if (!user?.email) return;
@@ -125,6 +153,7 @@ function Wallet() {
     setFormSuccess('');
 
     const amountVal = parseFloat(amount || "0");
+    const useMethod = countryMethods.includes(method) ? method : countryMethods[0];
 
     if (isNaN(amountVal) || amountVal <= 0) {
       setAmountError("Sahi amount daalo.");
@@ -138,7 +167,7 @@ function Wallet() {
       setAmountError("Itna balance available nahi hai. Max: $" + formatMoney(walletState.currentBalance));
       return;
     }
-    if (method === 'Bank') {
+    if (useMethod === 'Bank') {
       if (!bankName.trim()) {
         setFormError("Bank name required hai.");
         return;
@@ -155,12 +184,12 @@ function Wallet() {
         setFormError("Account holder name required hai.");
         return;
       }
-    } else {
+    } else if (useMethod === 'UPI' || useMethod === 'PayPal' || useMethod === 'Binance') {
       if (!account.trim()) {
         setFormError(
-          method === 'UPI'
-            ? 'UPI ID required hai.'
-            : 'Binance UID / wallet address required hai.',
+          useMethod === 'UPI' ? 'UPI ID required hai.'
+          : useMethod === 'PayPal' ? 'PayPal email required hai.'
+          : 'Binance UID / wallet address required hai.',
         );
         return;
       }
@@ -170,17 +199,15 @@ function Wallet() {
 
     try {
       const emailKey = emailToKey(user.email);
-      
+
       let requestAmount = amountVal;
       let deductedAmount = amountVal;
       let fee = 0;
 
-      if (method === 'Binance') {
-        fee = amountVal * 0.04;
-        requestAmount = amountVal - fee;
-        
-        requestAmount = Math.round(requestAmount * 100) / 100;
-        fee = Math.round(fee * 100) / 100;
+      const feeRate = METHOD_FEES[useMethod] || 0;
+      if (feeRate > 0) {
+        fee = Math.round(amountVal * feeRate * 100) / 100;
+        requestAmount = Math.round((amountVal - fee) * 100) / 100;
       }
 
       const newCurrent = walletState.currentBalance - deductedAmount;
@@ -188,7 +215,7 @@ function Wallet() {
 
       const reqRef = ref(db, "users/" + emailKey + "/wallet/withdrawalRequests");
       const newRef = push(reqRef);
-      
+
       const item = {
         id: newRef.key,
         createdAt: Date.now(),
@@ -197,9 +224,11 @@ function Wallet() {
         amount: requestAmount,
         originalAmount: deductedAmount,
         feeAmount: fee,
-        method,
-        account: method === 'Bank' ? `${accountHolderName.trim()} - ${bankName.trim()}` : account.trim(),
-        ...(method === 'Bank' && {
+        feePercent: feeRate * 100,
+        method: useMethod,
+        country: payoutCountry,
+        account: useMethod === 'Bank' ? `${accountHolderName.trim()} - ${bankName.trim()}` : account.trim(),
+        ...(useMethod === 'Bank' && {
           bankName: bankName.trim(),
           accountNumber: accountNumber.trim(),
           ifscCode: ifscCode.trim(),
@@ -212,24 +241,34 @@ function Wallet() {
       const walletRef = ref(db, "users/" + emailKey + "/wallet");
       await update(walletRef, {
         currentBalance: newCurrent,
-        pendingBalance: newPending
+        pendingBalance: newPending,
+        paymentDetails: {
+          country: payoutCountry,
+          method: useMethod,
+          account: account.trim(),
+          bankName: bankName.trim(),
+          accountNumber: accountNumber.trim(),
+          ifscCode: ifscCode.trim(),
+          accountHolderName: accountHolderName.trim(),
+          updatedAt: Date.now()
+        }
       });
 
       await loadWallet(emailKey);
-      
+
       setWithdrawNote("Request submit ho gayi. Admin approve karega to status Pending → Paid ho jayega.");
-      
-      const accountDisplay = method === 'Bank' 
-        ? `${accountHolderName.trim()} - ${bankName.trim()}` 
+
+      const accountDisplay = useMethod === 'Bank'
+        ? `${accountHolderName.trim()} - ${bankName.trim()}`
         : account.trim();
       setFormSuccess(
         `Submitted · deducted $${formatMoney(deductedAmount)}` +
-          (method === 'Binance' ? ` · fee $${formatMoney(fee)} · net $${formatMoney(requestAmount)}` : '') +
-          ` · ${method} · ${accountDisplay}`,
+          (feeRate > 0 ? ` · pending me jayega $${formatMoney(requestAmount)}` : '') +
+          ` · ${useMethod} · ${accountDisplay}`,
       );
-      
+
       setAmount(walletState.currentBalance > 0 ? formatMoney(walletState.currentBalance) : '0.00');
-      if (method === 'Bank') {
+      if (useMethod === 'Bank') {
         setBankName('');
         setAccountNumber('');
         setIfscCode('');
@@ -257,7 +296,7 @@ function Wallet() {
         <div className={styles.pageTitle}>
           <div>
             <h1>Wallet</h1>
-            <p>Balance, pending, aur payouts — UPI ya Binance.</p>
+            <p>Balance, pending, aur payouts — India me UPI/Bank, baaki countries me PayPal/Binance.</p>
           </div>
           <div className={styles.tagSmall}>
             <span className={styles.tagDot}></span>
@@ -336,31 +375,57 @@ function Wallet() {
               </div>
 
               <div className={styles.field}>
-                <label htmlFor="method">Payment Method</label>
-                <select 
-                  id="method" 
-                  value={method}
+                <label htmlFor="payoutCountry">Payout Country</label>
+                <select
+                  id="payoutCountry"
+                  value={payoutCountry}
                   onChange={(e) => {
-                    setMethod(e.target.value);
+                    setPayoutCountry(e.target.value);
+                    setMethod(e.target.value === 'IN' ? 'UPI' : 'PayPal');
                     setFormError('');
-                    setAccount('');
-                    setBankName('');
-                    setAccountNumber('');
-                    setIfscCode('');
-                    setAccountHolderName('');
                   }}
                   required
                 >
-                  <option value="UPI">UPI (India) - Original rate payment</option>
-                  <option value="Binance">Binance (USDT · TRC20) - 4% fee</option>
-                  <option value="Bank">Bank Transfer (India) - Original rate payment</option>
+                  {COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
                 </select>
                 <span className={styles.hintText}>
-                  3 methods available: <b>UPI</b> India ke liye, <b>Binance USDT (TRC20)</b> global ke liye, aur <b>Bank Transfer</b> India ke liye.
+                  {payoutCountry === 'IN'
+                    ? 'India me UPI ya Bank Transfer se payment milti hai.'
+                    : 'Baaki countries me PayPal ya Binance USDT se payment milti hai.'}
                 </span>
               </div>
 
-              {method === 'Bank' ? (
+              <div className={styles.field}>
+                <label htmlFor="method">Payment Method</label>
+                <select
+                  id="method"
+                  value={activeMethod}
+                  onChange={(e) => setMethod(e.target.value)}
+                  required
+                >
+                  {countryMethods.map((m) => {
+                    const label =
+                      m === 'UPI' ? 'UPI' :
+                      m === 'Bank' ? 'Bank Transfer' :
+                      m === 'PayPal' ? 'PayPal' :
+                      'Binance USDT (TRC20)';
+                    return <option key={m} value={m}>{label}</option>;
+                  })}
+                </select>
+                <span className={styles.hintText}>
+                  {countryMethods.includes('UPI')
+                    ? 'UPI aur Bank Transfer par <b>koi charge nahi</b> — poora amount milega.'
+                    : 'Charge: <b>PayPal par 7%</b> · <b>Binance par 8%</b> — baaki hi amount pending me jayega.'}
+                </span>
+              </div>
+
+              {detailsNote && <p className={styles.withdrawNote}>{detailsNote}</p>}
+
+              {activeMethod === 'Bank' ? (
                 <>
                   <div className={styles.field}>
                     <label htmlFor="bankName">Bank Name</label>
@@ -419,20 +484,26 @@ function Wallet() {
               ) : (
                 <div className={styles.field}>
                   <label htmlFor="account">
-                    {method === 'UPI' ? 'UPI ID' : 'Binance UID / Wallet Address'}
+                    {activeMethod === 'UPI' ? 'UPI ID'
+                      : activeMethod === 'PayPal' ? 'PayPal Email'
+                      : 'Binance UID / Wallet Address'}
                   </label>
                   <input
                     id="account"
                     type="text"
                     value={account}
                     onChange={(e) => setAccount(e.target.value)}
-                    placeholder={method === 'UPI' ? 'example@upi' : 'Binance UID / TRC20 address'}
+                    placeholder={activeMethod === 'UPI' ? 'example@upi'
+                      : activeMethod === 'PayPal' ? 'your-email@gmail.com'
+                      : 'Binance UID / TRC20 address'}
                     required
                   />
                   <span className={styles.hintText}>
-                    {method === 'UPI' 
+                    {activeMethod === 'UPI'
                       ? 'Apna UPI ID likho (e.g., yourname@paytm, yourname@ybl).'
-                      : 'Binance UID ya USDT TRC20 wallet address likho.'}
+                      : activeMethod === 'PayPal'
+                        ? 'Apna PayPal account wali email likho — wahi par payment jayega.'
+                        : 'Binance UID ya USDT TRC20 wallet address likho.'}
                   </span>
                 </div>
               )}
