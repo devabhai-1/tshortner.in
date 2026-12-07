@@ -5,6 +5,7 @@ import { updateProfile } from 'firebase/auth';
 import { auth, db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { emailToKey } from '../firebase/utils';
+import { COUNTRIES } from '../data/countries';
 import Layout from '../components/Layout';
 import styles from './Profile.module.css';
 
@@ -171,12 +172,11 @@ function Profile() {
               <div className={styles.field}>
                 <label htmlFor="country">Country</label>
                 <select id="country" value={country} onChange={(e) => setCountry(e.target.value)}>
-                  <option value="IN">India</option>
-                  <option value="US">United States</option>
-                  <option value="GB">United Kingdom</option>
-                  <option value="BD">Bangladesh</option>
-                  <option value="PK">Pakistan</option>
-                  <option value="OTHER">Other</option>
+                  {COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
