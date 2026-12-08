@@ -17,6 +17,7 @@ const Links = lazy(() => import('./pages/Links'))
 const Wallet = lazy(() => import('./pages/Wallet'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Support = lazy(() => import('./pages/Support'))
+const VideoPlayer = lazy(() => import('./pages/VideoPlayer'))
 
 // Static Pages (Shortner)
 import Privacy from './pages/Privacy'
@@ -28,6 +29,7 @@ import ProfilePublic from './pages/ProfilePublic'
 import PlayerPrivacy from './pages/PlayerPrivacy'
 import PlayerTerms from './pages/PlayerTerms'
 import PlayerContact from './pages/PlayerContact'
+import SDeepLink from './pages/SDeepLink'
 
 const LazyPage = ({ children }) => (
   <Suspense fallback={null}>{children}</Suspense>
@@ -51,6 +53,13 @@ function App() {
         <Route path="/profile" element={<ProfilePublic />} />
 
         {/* T-Player App Legal & Support Routes (Dedicated for Android App & Play Console) */}
+        {/* Deep-link routes: tshortner.in/s/<id> → /video/<id> (SDeepLink),
+            VideoPlayer me Android par T-Player app handoff hota hai */}
+        <Route path="/s/:id" element={<SDeepLink />} />
+        <Route path="/video/:id" element={
+          <LazyPage><VideoPlayer /></LazyPage>
+        } />
+
         <Route path="/player/privacy" element={<PlayerPrivacy />} />
         <Route path="/player/terms" element={<PlayerTerms />} />
         <Route path="/player/contact" element={<PlayerContact />} />

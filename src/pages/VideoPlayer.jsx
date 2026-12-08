@@ -147,38 +147,38 @@ export default function VideoPlayer() {
     []
   );
 
-  // Bilkul direct: ad countdown khatam + R2 ready = video khud khulega,
-  // koi "Play with T Player / Play with Terabox" button nahi.
+  // Bilkul direct: koi "Play with T Player / Play with Terabox" button nahi.
+  // Android → app handoff (installed → app me play, nahi → Play Store).
+  // Baaki (desktop/iOS) → ad ke baad web me hi auto-play.
+  // Android: seedha T-Player app handoff (mount par ek baar)
   useEffect(() => {
-    if (countdown !== 0) return;
+    if (!isAndroid || !validId) return undefined;
+    const deep = `tshortner://video/${encodeURIComponent(validId)}`;
+    const store =
+      'https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_deep';
+    let appTookOver = false;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') appTookOver = true;
+    };
+    document.addEventListener('visibilitychange', onVis);
+    const t = setTimeout(() => {
+      document.removeEventListener('visibilitychange', onVis);
+      if (!appTookOver) window.location.replace(store);
+    }, 2500);
+    window.location.href = deep; // app installed hai to app khul jayega
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [isAndroid, validId]);
 
-    if (isAndroid) {
-      // R2 ready na ho to bhi app kholo — app apna fallback use karta hai
-      const deep = `tshortner://video/${encodeURIComponent(validId)}`;
-      const store =
-        'https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_deep';
-      let appTookOver = false;
-      const onVis = () => {
-        if (document.visibilityState === 'hidden') appTookOver = true;
-      };
-      document.addEventListener('visibilitychange', onVis);
-      const t = setTimeout(() => {
-        document.removeEventListener('visibilitychange', onVis);
-        if (!appTookOver) window.location.replace(store);
-      }, 2500);
-      window.location.href = deep; // app installed hai to app khul jayega
-      return () => {
-        clearTimeout(t);
-        document.removeEventListener('visibilitychange', onVis);
-      };
-    }
-
-    // Non-Android: in-web direct play
-    if (!videoSrc) return;
+  // Web: ad ke baad R2 ready = auto play
+  useEffect(() => {
+    if (isAndroid || countdown > 0 || !videoSrc) return;
     track('play_click', { via: 'autostart', type: hls ? 'hls' : 'mp4' });
     setPlayingTPlayer(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [countdown, videoSrc, isAndroid]);
+  }, [isAndroid, countdown, videoSrc]);
 
   // T Player video (MP4 native / m3u8 via hls.js)
   useEffect(() => {
@@ -235,7 +235,7 @@ export default function VideoPlayer() {
         </div>
         <p className={styles.sub}>Reward dekho, phir apna video play karo</p>
 
-        {countdown > 0 ? (
+        {countdown > 0 && !isAndroid ? (
           <>
             <div className={styles.adSlot} aria-label={ad.label}>{adMedia()}</div>
             <div className={styles.timer}>
@@ -243,9 +243,7 @@ export default function VideoPlayer() {
               <span className={styles.timerLabel}>second baad video khulega</span>
             </div>
           </>
-        ) : (
-          <>
-            {isAndroid ? (
+        ) : isAndroid ? (
               <div className={styles.appHandoff}>
                 <div className={styles.appHandoffBadge}>T-Player</div>
                 <p>App khol rahe hain…</p>
@@ -273,8 +271,6 @@ export default function VideoPlayer() {
                 )}
               </>
             )}
-          </>
-        )}
 
         <p className={styles.foot}>
           Link ID: <strong>{validId}</strong>
