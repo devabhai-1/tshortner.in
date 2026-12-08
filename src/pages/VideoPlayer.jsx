@@ -156,7 +156,7 @@ export default function VideoPlayer() {
     if (!isAndroid || !validId || countdown > 0) return undefined;
     const deep = `tshortner://video/${encodeURIComponent(validId)}`;
     const store =
-      'https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_deep';
+      `https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_v_${encodeURIComponent(validId)}`;
     let appTookOver = false;
     const onVis = () => {
       if (document.visibilityState === 'hidden') appTookOver = true;
@@ -250,7 +250,7 @@ export default function VideoPlayer() {
                 <p>App khol rahe hain…</p>
                 <a
                   className={styles.cta}
-                  href="https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_webplayer"
+                  href={`https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_v_${encodeURIComponent(validId)}`}
                   onClick={() => track('redirect', { to: 'play_store', via: 'fallback' }, true)}
                 >
                   App install nahi hui? Google Play se kholo

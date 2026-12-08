@@ -7,81 +7,127 @@
   <title>TShortner — T-Player</title>
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
-    html { font-size:16px; }
     body {
       min-height:100vh; min-height:100dvh;
-      display:flex; align-items:center; justify-content:center;
-      background:radial-gradient(1200px 600px at 50% -10%, #1e2547 0%, #0f0f1e 55%);
-      color:#fff; font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
-      padding:20px 16px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      background:
+        radial-gradient(900px 480px at 50% -10%, rgba(0,132,255,.28), transparent 62%),
+        radial-gradient(700px 420px at 88% 108%, rgba(0,188,212,.16), transparent 60%),
+        #0b0f1e;
+      font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+      color:#fff; padding:20px 16px;
     }
-    .box {
-      width:100%; max-width:380px; text-align:center;
-      background:rgba(26,26,46,.72); border:1px solid rgba(255,255,255,.08);
-      border-radius:20px; padding:28px 22px;
-      box-shadow:0 24px 60px rgba(0,0,0,.45);
+    /* 3:2 player frame */
+    .frame {
+      position:relative;
+      width:min(460px, 100%);
+      aspect-ratio:3 / 2;
+      border-radius:26px;
+      overflow:hidden;
+      background:linear-gradient(160deg, #141c34 0%, #0b0f1e 70%);
+      border:1px solid rgba(0,132,255,.4);
+      box-shadow:0 30px 80px rgba(0,90,255,.28), inset 0 0 70px rgba(0,132,255,.08);
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:14px; text-align:center; cursor:pointer;
+      padding:20px;
     }
-    .brand {
-      font-size:20px; font-weight:800; letter-spacing:.3px; margin-bottom:6px;
+    .frame::before {
+      content:''; position:absolute; inset:-45%;
+      background:conic-gradient(from 0deg, transparent 68%, rgba(0,156,255,.22) 84%, transparent);
+      animation:spin 7s linear infinite;
+      pointer-events:none;
     }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .frame > * { position:relative; z-index:1; }
+
+    .badge {
+      font-size:11px; font-weight:800; letter-spacing:2.5px; text-transform:uppercase;
+      color:#00bcd4; border:1px solid rgba(0,188,212,.45); background:rgba(0,188,212,.1);
+      padding:5px 14px; border-radius:999px;
+    }
+    .brand { font-size:30px; font-weight:900; letter-spacing:-.5px; }
     .brand span { color:#00bcd4; }
-    .msg { font-size:13px; color:rgba(255,255,255,.65); margin-bottom:20px; }
-    .a {
-      color:#4db4ff; font-size:14px; font-weight:700; text-decoration:none;
+    .msg {
+      font-size:14px; color:rgba(255,255,255,.75); max-width:300px; line-height:1.5;
+      min-height:20px;
     }
-    .sub { margin-top:14px; font-size:11px; line-height:1.5; color:rgba(255,255,255,.4); }
-    .sub a { color:#4db4ff; }
+    .play {
+      width:64px; height:64px; border-radius:50%;
+      background:linear-gradient(135deg,#0084ff,#00b0ff);
+      display:flex; align-items:center; justify-content:center;
+      box-shadow:0 0 0 0 rgba(0,132,255,.5);
+      animation:ping 1.8s ease-out infinite;
+      margin-bottom:4px;
+    }
+    .play svg { width:26px; height:26px; fill:#fff; margin-left:4px; }
+    @keyframes ping {
+      0% { box-shadow:0 0 0 0 rgba(0,132,255,.5); }
+      70% { box-shadow:0 0 0 22px rgba(0,132,255,0); }
+      100% { box-shadow:0 0 0 0 rgba(0,132,255,0); }
+    }
+    .cta {
+      display:none;
+      align-items:center; gap:8px;
+      background:linear-gradient(135deg,#0084ff,#00b0ff);
+      padding:13px 28px; border-radius:999px; font-weight:800; font-size:15px;
+      box-shadow:0 12px 30px rgba(0,132,255,.45);
+      animation:pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse { 50% { transform:scale(1.04); } }
+    .cta.show { display:inline-flex; }
+    .hint {
+      display:none;
+      font-size:11px; color:rgba(255,255,255,.45); max-width:320px; line-height:1.5;
+    }
+    .hint.show { display:block; }
+    .hint b { color:#7ee8a9; }
+    .foot { margin-top:14px; font-size:11px; color:rgba(255,255,255,.3); }
   </style>
 </head>
 <body>
-  <div class="box">
+  <div class="frame" id="frame" role="button" aria-label="Install T-Player">
+    <div class="badge">T-Player</div>
     <div class="brand">T<span>Shortner</span></div>
-    <p class="msg" id="msg">T-Player khol rahe hain…</p>
-    <a class="a" id="storeLink" href="https://play.google.com/store/apps/details?id=in.tshortner.t_player" style="display:none">
-      App install nahi hai? Google Play se kholo →
-    </a>
-    <p class="sub">
-      Video T-Player app me khulti hai.
-      <a href="https://tshortner.in/player/terms">Terms</a>
-    </p>
+    <div class="play" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <p class="msg" id="msg">App khol rahe hain…</p>
+    <span class="cta" id="cta">📲 Install T-Player</span>
+    <p class="hint" id="hint">Install hote hi aapki video <b>khud khul jayegi</b> — wapas link par click nahi karna padega.</p>
   </div>
+  <p class="foot">© 2026 TShortner · <a href="https://tshortner.in" style="color:#4db4ff">tshortner.in</a></p>
 
   <script>
     (function () {
       var segs = location.pathname.split('/').filter(Boolean);
       var id = segs.length ? segs[segs.length - 1] : '';
       var appUrl = 'tshortner://video/' + encodeURIComponent(id);
-      var storeUrl = 'https://play.google.com/store/apps/details?id=in.tshortner.t_player';
+      // Deferred deep link: Play Store referrer se install hote hi app me wahi video khulegi
+      var storeUrl = 'https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_v_' + encodeURIComponent(id);
 
       var msg = document.getElementById('msg');
-      var storeLink = document.getElementById('storeLink');
+      var cta = document.getElementById('cta');
+      var hint = document.getElementById('hint');
 
-      var isAndroid = /android/i.test(navigator.userAgent || '');
+      // Card par kahin bhi click = seedha install (Play Store)
+      document.getElementById('frame').addEventListener('click', function () {
+        location.href = storeUrl;
+      });
 
-      // App installed hai → seedha app me chala jao (visibilitychange se pata chalta hai)
-      var appTookOver = false;
-      function onVis() {
-        if (document.visibilityState === 'hidden') appTookOver = true;
-      }
-      document.addEventListener('visibilitychange', onVis);
+      // App installed hai to seedha app me chala jao
+      var tookOver = false;
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') tookOver = true;
+      });
 
-      var t = setTimeout(function () {
-        document.removeEventListener('visibilitychange', onVis);
-        if (appTookOver) return;
-        // App nahi khuli → install page par le jao, install ke baad wahi link se video khulegi
-        if (!document.hidden) {
-          if (msg) msg.textContent = 'App nahi mili. Google Play se khol rahe hain…';
-          if (storeLink) storeLink.style.display = 'block';
-        }
-        if (isAndroid) {
-          setTimeout(function () {
-            if (!document.hidden) location.replace(storeUrl);
-          }, 1500);
-        }
-      }, 2500);
+      setTimeout(function () {
+        if (tookOver || document.hidden) return;
+        msg.textContent = 'T-Player install nahi hai.';
+        cta.classList.add('show');
+        hint.classList.add('show');
+      }, 2000);
 
       location.href = appUrl;
-      void t;
     })();
   </script>
 </body>
