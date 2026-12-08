@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>TShortner — Open in T-Player</title>
+  <title>TShortner — T-Player</title>
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
     html { font-size:16px; }
@@ -26,19 +26,8 @@
     }
     .brand span { color:#00bcd4; }
     .msg { font-size:13px; color:rgba(255,255,255,.65); margin-bottom:20px; }
-    .btn {
-      display:block; width:100%; padding:14px 16px; margin-bottom:10px;
-      border:0; border-radius:12px; font-size:15px; font-weight:700;
-      cursor:pointer; text-decoration:none; color:#fff;
-      background:linear-gradient(135deg,#0084ff,#00b0ff);
-      box-shadow:0 10px 24px rgba(0,132,255,.35);
-      transition:transform .12s ease;
-    }
-    .btn:active { transform:scale(.98); }
-    .btn.secondary {
-      background:rgba(255,255,255,.08);
-      border:1px solid rgba(255,255,255,.18);
-      box-shadow:none;
+    .a {
+      color:#4db4ff; font-size:14px; font-weight:700; text-decoration:none;
     }
     .sub { margin-top:14px; font-size:11px; line-height:1.5; color:rgba(255,255,255,.4); }
     .sub a { color:#4db4ff; }
@@ -47,19 +36,13 @@
 <body>
   <div class="box">
     <div class="brand">T<span>Shortner</span></div>
-    <p class="msg" id="msg">T-Player app khul rahi hai…</p>
-
-    <button type="button" class="btn" id="btnOpen" aria-label="Open in T-Player app">
-      &#9654; Open in T-Player
-    </button>
-    <button type="button" class="btn secondary" id="btnTera" aria-label="Open in Terabox">
-      &#8599; Open in Terabox
-    </button>
-
+    <p class="msg" id="msg">T-Player khol rahe hain…</p>
+    <a class="a" id="storeLink" href="https://play.google.com/store/apps/details?id=in.tshortner.t_player" style="display:none">
+      App install nahi hai? Google Play se kholo →
+    </a>
     <p class="sub">
-      Video T-Player app me khulti hai. App nahi hai?
-      <a href="https://tshortner.in/player/terms" id="linkAppStore">Play Store</a>
-      se download karo.
+      Video T-Player app me khulti hai.
+      <a href="https://tshortner.in/player/terms">Terms</a>
     </p>
   </div>
 
@@ -68,28 +51,37 @@
       var segs = location.pathname.split('/').filter(Boolean);
       var id = segs.length ? segs[segs.length - 1] : '';
       var appUrl = 'tshortner://video/' + encodeURIComponent(id);
-      var teraUrl = 'https://tera.cybernewhub.com/x/' + encodeURIComponent(id);
+      var storeUrl = 'https://play.google.com/store/apps/details?id=in.tshortner.t_player';
 
       var msg = document.getElementById('msg');
-      var btnOpen = document.getElementById('btnOpen');
-      var btnTera = document.getElementById('btnTera');
+      var storeLink = document.getElementById('storeLink');
 
-      function tryOpenApp() {
-        // Custom scheme: Android opens T-Player directly (in-app video, no web player).
-        try { window.location.href = appUrl; } catch (e) {}
+      var isAndroid = /android/i.test(navigator.userAgent || '');
+
+      // App installed hai → seedha app me chala jao (visibilitychange se pata chalta hai)
+      var appTookOver = false;
+      function onVis() {
+        if (document.visibilityState === 'hidden') appTookOver = true;
       }
-      btnOpen.addEventListener('click', tryOpenApp);
-      btnTera.addEventListener('click', function () { location.href = teraUrl; });
+      document.addEventListener('visibilitychange', onVis);
 
-      // Auto-open: agar app installed hai, page background me chala jayega.
-      setTimeout(tryOpenApp, 400);
-
-      // App nahi hai toh 6s baad message + Play Store link
-      setTimeout(function () {
-        if (!document.hidden && msg) {
-          msg.textContent = 'App khul nahi rahi. Neeche wale button se kholo.';
+      var t = setTimeout(function () {
+        document.removeEventListener('visibilitychange', onVis);
+        if (appTookOver) return;
+        // App nahi khuli → install page par le jao, install ke baad wahi link se video khulegi
+        if (!document.hidden) {
+          if (msg) msg.textContent = 'App nahi mili. Google Play se khol rahe hain…';
+          if (storeLink) storeLink.style.display = 'block';
         }
-      }, 6000);
+        if (isAndroid) {
+          setTimeout(function () {
+            if (!document.hidden) location.replace(storeUrl);
+          }, 1500);
+        }
+      }, 2500);
+
+      location.href = appUrl;
+      void t;
     })();
   </script>
 </body>
