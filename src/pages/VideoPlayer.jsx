@@ -140,6 +140,46 @@ export default function VideoPlayer() {
     return () => clearTimeout(t);
   }, [countdown, validId]);
 
+  // Android? Android par app ko handoff dete hain (installed → app play,
+  // not installed → Play Store). Desktop/iOS par in-web direct play.
+  const isAndroid = useMemo(
+    () => /android/i.test(navigator.userAgent || ''),
+    []
+  );
+
+  // Bilkul direct: ad countdown khatam + R2 ready = video khud khulega,
+  // koi "Play with T Player / Play with Terabox" button nahi.
+  useEffect(() => {
+    if (countdown !== 0) return;
+
+    if (isAndroid) {
+      // R2 ready na ho to bhi app kholo — app apna fallback use karta hai
+      const deep = `tshortner://video/${encodeURIComponent(validId)}`;
+      const store =
+        'https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_deep';
+      let appTookOver = false;
+      const onVis = () => {
+        if (document.visibilityState === 'hidden') appTookOver = true;
+      };
+      document.addEventListener('visibilitychange', onVis);
+      const t = setTimeout(() => {
+        document.removeEventListener('visibilitychange', onVis);
+        if (!appTookOver) window.location.replace(store);
+      }, 2500);
+      window.location.href = deep; // app installed hai to app khul jayega
+      return () => {
+        clearTimeout(t);
+        document.removeEventListener('visibilitychange', onVis);
+      };
+    }
+
+    // Non-Android: in-web direct play
+    if (!videoSrc) return;
+    track('play_click', { via: 'autostart', type: hls ? 'hls' : 'mp4' });
+    setPlayingTPlayer(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countdown, videoSrc, isAndroid]);
+
   // T Player video (MP4 native / m3u8 via hls.js)
   useEffect(() => {
     const video = videoRef.current;
@@ -161,21 +201,6 @@ export default function VideoPlayer() {
       try { video.load(); } catch (e) { /* noop */ }
     };
   }, [playingTPlayer, videoSrc, hls]);
-
-  const teraboxTarget = validId ? `https://open.tshortner.in/s/${encodeURIComponent(validId)}` : '';
-
-  const playTPlayer = () => {
-    if (!videoSrc) return;
-    track('play_click', { via: 'tplayer', type: hls ? 'hls' : 'mp4' });
-    setPlayingTPlayer(true);
-  };
-
-  const goTerabox = () => {
-    if (!validId) return;
-    track('terabox_click', { to: teraboxTarget });
-    track('redirect', { to: teraboxTarget, via: 'terabox' }, true);
-    window.location.href = teraboxTarget;
-  };
 
   if (!validId) {
     return (
@@ -215,38 +240,39 @@ export default function VideoPlayer() {
             <div className={styles.adSlot} aria-label={ad.label}>{adMedia()}</div>
             <div className={styles.timer}>
               <span className={styles.timerNum}>{countdown}</span>
-              <span className={styles.timerLabel}>second baad options khulenge</span>
+              <span className={styles.timerLabel}>second baad video khulega</span>
             </div>
           </>
         ) : (
           <>
-            <div className={styles.options}>
-              <button
-                type="button"
-                className={`${styles.optBtn} ${styles.optPrimary}`}
-                onClick={playTPlayer}
-                disabled={!videoSrc}
-              >
-                ▶ Play with T&nbsp;Player
-              </button>
-              <button type="button" className={`${styles.optBtn} ${styles.optSecondary}`} onClick={goTerabox}>
-                ↗ Play with Terabox
-              </button>
-            </div>
-
-            {playingTPlayer && videoSrc && (
-              <div className={styles.videoArea}>
-                <video ref={videoRef} className={styles.videoTag} controls playsInline autoPlay />
+            {isAndroid ? (
+              <div className={styles.appHandoff}>
+                <div className={styles.appHandoffBadge}>T-Player</div>
+                <p>App khol rahe hain…</p>
+                <a
+                  className={styles.cta}
+                  href="https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_webplayer"
+                  onClick={() => track('redirect', { to: 'play_store', via: 'fallback' }, true)}
+                >
+                  App install nahi hui? Google Play se kholo
+                </a>
               </div>
+            ) : (
+              <>
+                {(playingTPlayer || videoSrc) && (
+                  <div className={styles.videoArea}>
+                    <video ref={videoRef} className={styles.videoTag} controls playsInline autoPlay />
+                  </div>
+                )}
+                {!videoSrc ? (
+                  <p className={styles.hint}>
+                    Video ready nahi hai. Thodi der baad refresh karo.
+                  </p>
+                ) : (
+                  <p className={styles.hint}>Video play ho raha hai ({hls ? 'm3u8' : 'MP4'})</p>
+                )}
+              </>
             )}
-
-            {!videoSrc ? (
-              <p className={styles.hint}>
-                T Player video abhi ready nahi hai — <b>Play with Terabox</b> use karo.
-              </p>
-            ) : playingTPlayer ? (
-              <p className={styles.hint}>T Player par chal raha hai ({hls ? 'm3u8' : 'MP4'})</p>
-            ) : null}
           </>
         )}
 
@@ -254,7 +280,7 @@ export default function VideoPlayer() {
           Link ID: <strong>{validId}</strong>
         </p>
         <p className={styles.footSmall}>
-          T Player fast streaming deta hai. Terabox wala button original video link khulta hai.
+          Android par video T-Player app me khulta hai.
         </p>
       </div>
     </div>

@@ -7,7 +7,8 @@
       "namespace": "android",
       "package_name": "in.tshortner.t_player",
       "sha256_cert_fingerprints": [
-        "68:C7:60:A2:EC:60:DD:C2:36:41:3C:66:2D:4F:76:ED:58:68:48:FC:91:32:6F:ED:B2:0F:17:CC:61:17:C3:41"
+        "68:C7:60:A2:EC:60:DD:C2:36:41:3C:66:2D:4F:76:ED:58:68:48:FC:91:32:6F:ED:B2:0F:17:CC:61:17:C3:41",
+        "8C:6D:91:94:70:D9:1F:4A:CC:5B:62:D0:C0:3F:2A:6B:43:48:4E:E1:AC:A7:91:BD:5E:A1:A9:7A:F1:2C:7F:40"
       ]
     }
   }
