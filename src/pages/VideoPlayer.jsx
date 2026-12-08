@@ -150,9 +150,10 @@ export default function VideoPlayer() {
   // Bilkul direct: koi "Play with T Player / Play with Terabox" button nahi.
   // Android → app handoff (installed → app me play, nahi → Play Store).
   // Baaki (desktop/iOS) → ad ke baad web me hi auto-play.
-  // Android: seedha T-Player app handoff (mount par ek baar)
+  // Android: AD countdown khatam hone ke baad T-Player app handoff
+  // (ad dikhe → phir app, installed → app me play, nahi → Play Store)
   useEffect(() => {
-    if (!isAndroid || !validId) return undefined;
+    if (!isAndroid || !validId || countdown > 0) return undefined;
     const deep = `tshortner://video/${encodeURIComponent(validId)}`;
     const store =
       'https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_deep';
@@ -170,7 +171,7 @@ export default function VideoPlayer() {
       clearTimeout(t);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [isAndroid, validId]);
+  }, [isAndroid, validId, countdown]);
 
   // Web: ad ke baad R2 ready = auto play
   useEffect(() => {
@@ -235,7 +236,7 @@ export default function VideoPlayer() {
         </div>
         <p className={styles.sub}>Reward dekho, phir apna video play karo</p>
 
-        {countdown > 0 && !isAndroid ? (
+        {countdown > 0 ? (
           <>
             <div className={styles.adSlot} aria-label={ad.label}>{adMedia()}</div>
             <div className={styles.timer}>
