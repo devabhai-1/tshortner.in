@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Advertisement</title>
+<style>
+  html,body{margin:0;height:100%}
+  body{background:#000;color:#fff;font-family:system-ui,-apple-system,sans-serif;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+  .label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#00bcd4;margin-bottom:8px;opacity:.7}
+  .ad{width:100%;max-width:640px;padding:12px;text-align:center}
+</style>
+
+<!-- Ad Manager (GPT) — TShortner in-app ads (T-Player WebView) -->
+<script async src="https://securepubads.g.doubleclick.net/tag/js/gpt.js" crossorigin="anonymous"></script>
+<script>
+  window.googletag = window.googletag || { cmd: [] };
+  googletag.cmd.push(function () {
+    var q = new URLSearchParams(location.search);
+    var mode = q.get('mode') || 'reward';
+    var unit = q.get('unit') || '/23297333544/Tshortner-player-ad';
+    // sirf is mode ki slot active, doosri chhupa do
+    var other = document.getElementById('gpt-ad-' + (mode === 'reward' ? 'appopen' : 'reward'));
+    if (other) other.parentElement.style.display = 'none';
+    googletag
+      .defineSlot(
+        unit,
+        [[320,50],[300,250],[320,100],[728,90],[400,300],[640,480],'fluid'],
+        'gpt-ad-' + mode
+      )
+      .addService(googletag.pubads());
+    googletag.enableServices();
+    googletag.display('gpt-ad-' + mode);
+  });
+</script>
+</head>
+<body>
+  <div class="label">Advertisement</div>
+  <div class="ad"><div id="gpt-ad-reward" style="min-height:300px"></div></div>
+  <div class="ad"><div id="gpt-ad-appopen" style="min-height:300px"></div></div>
+</body>
+</html>

@@ -148,28 +148,21 @@ export default function VideoPlayer() {
   );
 
   // Bilkul direct: koi "Play with T Player / Play with Terabox" button nahi.
-  // Android → app handoff (installed → app me play, nahi → Play Store).
-  // Baaki (desktop/iOS) → ad ke baad web me hi auto-play.
-  // Android: AD countdown khatam hone ke baad T-Player app handoff
-  // (ad dikhe → phir app, installed → app me play, nahi → Play Store)
+  // Android → ad ke baad app handoff (installed → app me play, nahi → install
+  // button se Play Store). Auto-redirect NAHI — app installed hone par
+  // Play Store khud-ba-khud nahi khulega.
   useEffect(() => {
     if (!isAndroid || !validId || countdown > 0) return undefined;
     const deep = `tshortner://video/${encodeURIComponent(validId)}`;
-    const store =
-      `https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_v_${encodeURIComponent(validId)}`;
     let appTookOver = false;
     const onVis = () => {
       if (document.visibilityState === 'hidden') appTookOver = true;
     };
     document.addEventListener('visibilitychange', onVis);
-    const t = setTimeout(() => {
-      document.removeEventListener('visibilitychange', onVis);
-      if (!appTookOver) window.location.replace(store);
-    }, 2500);
     window.location.href = deep; // app installed hai to app khul jayega
     return () => {
-      clearTimeout(t);
       document.removeEventListener('visibilitychange', onVis);
+      void appTookOver;
     };
   }, [isAndroid, validId, countdown]);
 
