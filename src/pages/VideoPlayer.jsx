@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Hls from 'hls.js';
+import { db as fdb } from '../firebase/config';
+import { ref, runTransaction, update as fbUpdate } from 'firebase/database';
 import styles from './VideoPlayer.module.css';
 
 // Firebase — owner + R2 video (bot se save hoti hai: allLinks/<id>/r2)
 const FB_BASE = 'https://tshortner-in-default-rtdb.asia-southeast1.firebasedatabase.app';
 const ALL_LINKS_BASE = `${FB_BASE}/allLinks`;
 const FB_EVENTS_BASE = `${FB_BASE}/playerAnalytics/events`;
+const VIDEOS_BASE = `${FB_BASE}/playerAnalytics/videos`;
 
-// Reward ad manifest — `node scripts/r2-aws.js publish-reward <file>` se auto-update hota hai
-const AD_MANIFEST_URL = '/reward-ad.json';
-const DEFAULT_AD = { kind: 'placeholder', src: '', waitSeconds: 7, label: 'Reward Ad' };
+function utcDateKey() {
+  return new Date().toISOString().slice(0, 10);
+}
 
 function isValidId(id) {
   return /^[a-zA-Z0-9_-]{1,128}$/.test(String(id || '').trim());
@@ -19,12 +22,13 @@ function isHlsSrc(src) {
   return String(src || '').split('?')[0].toLowerCase().endsWith('.m3u8');
 }
 
+const PLAY_STORE_URL = (id) =>
+  `https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_v_${encodeURIComponent(id)}`;
+
 export default function VideoPlayer() {
   const { id } = useParams();
   const validId = isValidId(id) ? String(id).trim() : '';
 
-  const [ad, setAd] = useState(DEFAULT_AD);
-  const [countdown, setCountdown] = useState(DEFAULT_AD.waitSeconds);
   const [r2, setR2] = useState(null);
   const [ownerEmail, setOwnerEmail] = useState('');
   const [playingTPlayer, setPlayingTPlayer] = useState(false);
@@ -34,19 +38,6 @@ export default function VideoPlayer() {
   const startRef = useRef(Date.now());
   const sessionRef = useRef('');
   const seqRef = useRef(0);
-
-  // Reward ad manifest (R2 / public) — load
-  useEffect(() => {
-    fetch(AD_MANIFEST_URL, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : DEFAULT_AD))
-      .then((m) => {
-        const a = { ...DEFAULT_AD, ...(m && typeof m === 'object' ? m : {}) };
-        a.waitSeconds = Number(a.waitSeconds) || DEFAULT_AD.waitSeconds;
-        setAd(a);
-        setCountdown(a.waitSeconds);
-      })
-      .catch(() => {});
-  }, []);
 
   // Session id (reference player ke sath same key)
   useEffect(() => {
@@ -93,6 +84,25 @@ export default function VideoPlayer() {
     fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: !!useBeacon, mode: 'cors' }).catch(() => {});
   };
 
+  // Video stats — har user (session) se exactly ek baar count hota hai:
+  // page open (view) par 1, click (play/deep-link/install) par 1. Admin panel
+  // /video-views me playerAnalytics/videos/{date}/{id} se padhta hai.
+  const viewCountedRef = useRef(false);
+  const clickCountedRef = useRef(false);
+  const recordVideo = (kind) => {
+    if (!validId || !fdb) return;
+    if (kind === 'view' ? viewCountedRef.current : clickCountedRef.current) return;
+    if (kind === 'view') viewCountedRef.current = true; else clickCountedRef.current = true;
+    const dayKey = utcDateKey();
+    const node = ref(fdb, `${VIDEOS_BASE}/${dayKey}/${encodeURIComponent(validId)}`);
+    runTransaction(node.child(kind === 'view' ? 'views' : 'clicks'), (v) => (v || 0) + 1).catch(() => {});
+    const upd = {};
+    if (kind === 'view') upd['viewedSessions/' + sessionRef.current] = 1;
+    else upd['clickSessions/' + sessionRef.current] = 1;
+    if (ownerEmail) upd['owners/' + ownerEmail.replace(/\./g, ',')] = 1;
+    fbUpdate(node, upd).catch(() => {});
+  };
+
   // allLinks/<id> → owner + R2 video (bot /dl se save hota hai)
   useEffect(() => {
     if (!validId) return;
@@ -121,7 +131,7 @@ export default function VideoPlayer() {
   useEffect(() => {
     if (!validId) return;
     track('page_view', { path: location.pathname });
-    track(ad.kind === 'iframe' ? 'ad_shown' : 'gate_shown', { adType: ad.kind, adSrc: ad.src ? 'r2' : 'placeholder' });
+    recordVideo('view');
     const onHide = () => { if (document.visibilityState === 'hidden') track('visibility', { state: 'hidden' }); };
     const onLeave = () => track('unload', { reason: 'pagehide' }, true);
     document.addEventListener('visibilitychange', onHide);
@@ -133,46 +143,39 @@ export default function VideoPlayer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [validId, ownerEmail]);
 
-  // Countdown
-  useEffect(() => {
-    if (!validId || countdown <= 0) return;
-    const t = setTimeout(() => setCountdown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [countdown, validId]);
-
-  // Android? Android par app ko handoff dete hain (installed → app play,
-  // not installed → Play Store). Desktop/iOS par in-web direct play.
+  // Android? Android par app ko direct handoff dete hain (no countdown / no ad-seconds).
   const isAndroid = useMemo(
     () => /android/i.test(navigator.userAgent || ''),
     []
   );
 
-  // Bilkul direct: koi "Play with T Player / Play with Terabox" button nahi.
-  // Android → ad ke baad app handoff (installed → app me play, nahi → install
-  // button se Play Store). Auto-redirect NAHI — app installed hone par
-  // Play Store khud-ba-khud nahi khulega.
+  // Android: TURANT deep-link fire karo. App installed hai → browser background
+  // (visibilitychange se app takeover) ho jayega. Koi second/countdown NAHI —
+  // options ("Install T-Player" + "Visit") turant dikhte hain.
   useEffect(() => {
-    if (!isAndroid || !validId || countdown > 0) return undefined;
-    const deep = `tshortner://video/${encodeURIComponent(validId)}`;
-    let appTookOver = false;
-    const onVis = () => {
-      if (document.visibilityState === 'hidden') appTookOver = true;
-    };
-    document.addEventListener('visibilitychange', onVis);
-    window.location.href = deep; // app installed hai to app khul jayega
-    return () => {
-      document.removeEventListener('visibilitychange', onVis);
-      void appTookOver;
-    };
-  }, [isAndroid, validId, countdown]);
+    if (!isAndroid || !validId) return undefined;
+    window.location.href = `tshortner://video/${encodeURIComponent(validId)}`;
+    return undefined;
+  }, [isAndroid, validId]);
 
-  // Web: ad ke baad R2 ready = auto play
+  // Web (Desktop/iOS): R2 ready = TURANT auto-play (koi ad-seconds/countdown nahi).
+  // Android par web-play sirf "Visit" button se.
   useEffect(() => {
-    if (isAndroid || countdown > 0 || !videoSrc) return;
+    if (!validId || !videoSrc || isAndroid) return;
     track('play_click', { via: 'autostart', type: hls ? 'hls' : 'mp4' });
+    recordVideo('click');
     setPlayingTPlayer(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAndroid, countdown, videoSrc]);
+  }, [isAndroid, videoSrc]);
+
+  // Android + app nahi → "Visit" dabane par web me hi video kholo
+  const visitInWeb = () => {
+    if (videoSrc) {
+      track('play_click', { via: 'visit_button', type: hls ? 'hls' : 'mp4' });
+      recordVideo('click');
+      setPlayingTPlayer(true);
+    }
+  };
 
   // T Player video (MP4 native / m3u8 via hls.js)
   useEffect(() => {
@@ -208,17 +211,12 @@ export default function VideoPlayer() {
     );
   }
 
-  const adMedia = () => {
-    if (ad.kind === 'image' && ad.src) return <img className={styles.adMedia} src={ad.src} alt={ad.label} />;
-    if (ad.kind === 'video' && ad.src) return <video className={styles.adMedia} src={ad.src} autoPlay muted loop playsInline />;
-    if (ad.kind === 'iframe' && ad.src) return <iframe className={styles.adIframe} src={ad.src} title={ad.label} allow="encrypted-media; fullscreen" allowFullScreen />;
-    return (
-      <div className={styles.adPlaceholder}>
-        <span className={styles.adBadge}>{ad.label}</span>
-        <p>Ad load ho raha hai…</p>
-      </div>
-    );
-  };
+  const showVideo = playingTPlayer || videoSrc;
+  // Android par turant direct options (Install + Visit). Koi timer/countdown NAHI.
+  // Deep-link background me fire ho chuka hai — app installed hai toh khud takeover
+  // kar legi (browser background). Nahi hai toh yahi options dikhe.
+  // "Visit" dabane par (playingTPlayer=true) options hat ke video aata hai.
+  const androidMissing = isAndroid && !playingTPlayer;
 
   return (
     <div className={styles.wrap}>
@@ -227,44 +225,45 @@ export default function VideoPlayer() {
           <span className={styles.brandDot} aria-hidden />
           TShortner Player
         </div>
-        <p className={styles.sub}>Reward dekho, phir apna video play karo</p>
+        <p className={styles.sub}>Apna video abhi kholo</p>
 
-        {countdown > 0 ? (
-          <>
-            <div className={styles.adSlot} aria-label={ad.label}>{adMedia()}</div>
-            <div className={styles.timer}>
-              <span className={styles.timerNum}>{countdown}</span>
-              <span className={styles.timerLabel}>second baad video khulega</span>
+        {androidMissing ? (
+          <div className={styles.appHandoff}>
+            <div className={styles.appHandoffBadge}>T-Player</div>
+            <p>
+              {isAndroid
+                ? 'App nahi khuli? Direct option chuno:'
+                : 'Video T-Player par khulta hai:'}
+            </p>
+            <div className={styles.appOptions}>
+              <a
+                className={styles.cta}
+                href={PLAY_STORE_URL(validId)}
+                onClick={() => { track('redirect', { to: 'play_store', via: 'install_btn' }, true); recordVideo('click'); }}
+              >
+                ⬇ Install T-Player
+              </a>
+              <button
+                type="button"
+                className={styles.cta}
+                onClick={visitInWeb}
+                disabled={!videoSrc}
+              >
+                ▶ Visit
+              </button>
             </div>
+            {!videoSrc ? <p className={styles.hint}>Video abhi ready nahi — R2 pe upload hote hi Visit chalega.</p> : null}
+          </div>
+        ) : showVideo ? (
+          <>
+            <div className={styles.videoArea}>
+              <video ref={videoRef} className={styles.videoTag} controls playsInline autoPlay />
+            </div>
+            <p className={styles.hint}>Video play ho raha hai ({hls ? 'm3u8' : 'MP4'})</p>
           </>
-        ) : isAndroid ? (
-              <div className={styles.appHandoff}>
-                <div className={styles.appHandoffBadge}>T-Player</div>
-                <p>App khol rahe hain…</p>
-                <a
-                  className={styles.cta}
-                  href={`https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_v_${encodeURIComponent(validId)}`}
-                  onClick={() => track('redirect', { to: 'play_store', via: 'fallback' }, true)}
-                >
-                  App install nahi hui? Google Play se kholo
-                </a>
-              </div>
-            ) : (
-              <>
-                {(playingTPlayer || videoSrc) && (
-                  <div className={styles.videoArea}>
-                    <video ref={videoRef} className={styles.videoTag} controls playsInline autoPlay />
-                  </div>
-                )}
-                {!videoSrc ? (
-                  <p className={styles.hint}>
-                    Video ready nahi hai. Thodi der baad refresh karo.
-                  </p>
-                ) : (
-                  <p className={styles.hint}>Video play ho raha hai ({hls ? 'm3u8' : 'MP4'})</p>
-                )}
-              </>
-            )}
+        ) : (
+          <p className={styles.hint}>Video ready hote hi yahan play ho jayega…</p>
+        )}
 
         <p className={styles.foot}>
           Link ID: <strong>{validId}</strong>

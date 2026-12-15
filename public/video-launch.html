@@ -66,17 +66,20 @@
       100% { box-shadow:0 0 0 0 rgba(0,132,255,0); }
     }
     .cta {
-      display:none;
+      display:inline-flex;
       align-items:center; gap:8px;
       background:linear-gradient(135deg,#0084ff,#00b0ff);
       padding:13px 28px; border-radius:999px; font-weight:800; font-size:15px;
       box-shadow:0 12px 30px rgba(0,132,255,.45);
       animation:pulse 1.6s ease-in-out infinite;
     }
+    .cta:disabled { opacity:.45; cursor:not-allowed; animation:none; box-shadow:none; }
     @keyframes pulse { 50% { transform:scale(1.04); } }
+    .opts { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; }
+    .opts .cta { display:flex; justify-content:center; }
     .cta.show { display:inline-flex; }
     .hint {
-      display:none;
+      display:block;
       font-size:11px; color:rgba(255,255,255,.45); max-width:320px; line-height:1.5;
     }
     .hint.show { display:block; }
@@ -85,15 +88,18 @@
   </style>
 </head>
 <body>
-  <div class="frame" id="frame" role="button" aria-label="Install T-Player">
+  <div class="frame" id="frame">
     <div class="badge">T-Player</div>
     <div class="brand">T<span>Shortner</span></div>
     <div class="play" aria-hidden="true">
       <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
     </div>
-    <p class="msg" id="msg">App khol rahe hain…</p>
-    <span class="cta" id="cta">📲 Install T-Player</span>
-    <p class="hint" id="hint">Install hote hi aapki video <b>khud khul jayegi</b> — wapas link par click nahi karna padega.</p>
+    <p class="msg" id="msg">Video abhi kholo — option chuno:</p>
+    <div class="opts">
+      <a class="cta" id="installBtn" target="_blank" rel="noopener">⬇ Install T-Player</a>
+      <button class="cta" id="visitBtn" type="button" disabled>▶ Visit</button>
+    </div>
+    <p class="hint" id="hint">App install hai toh video <b>khud khul jayegi</b> — nahi toh upar option chuno.</p>
   </div>
   <p class="foot">© 2026 TShortner · <a href="https://tshortner.in" style="color:#4db4ff">tshortner.in</a></p>
 
@@ -102,31 +108,36 @@
       var segs = location.pathname.split('/').filter(Boolean);
       var id = segs.length ? segs[segs.length - 1] : '';
       var appUrl = 'tshortner://video/' + encodeURIComponent(id);
-      // Deferred deep link: Play Store referrer se install hote hi app me wahi video khulegi
+      // Play Store referrer se install hote hi app me wahi video khulegi
       var storeUrl = 'https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_v_' + encodeURIComponent(id);
 
       var msg = document.getElementById('msg');
-      var cta = document.getElementById('cta');
-      var hint = document.getElementById('hint');
+      var installBtn = document.getElementById('installBtn');
+      var visitBtn = document.getElementById('visitBtn');
 
-      // Card par kahin bhi click = seedha install (Play Store)
-      document.getElementById('frame').addEventListener('click', function () {
-        location.href = storeUrl;
-      });
+      // "Install T-Player" = seedha Play Store
+      installBtn.href = storeUrl;
 
-      // App installed hai to seedha app me chala jao
-      var tookOver = false;
-      document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'hidden') tookOver = true;
-      });
+      // "Visit" = browser me hi video (R2) kholo — Firebase se R2 URL lao
+      var videoSrc = '';
+      fetch('https://tshortner-in-default-rtdb.asia-southeast1.firebasedatabase.app/allLinks/' + encodeURIComponent(id) + '.json', { mode: 'cors' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && d.r2 && d.r2.url) {
+            videoSrc = String(d.r2.url);
+            visitBtn.disabled = false;
+            msg.textContent = 'Video ready — Visit dabao.';
+          }
+        })
+        .catch(function () { /* R2 abhi nahi */ });
 
-      setTimeout(function () {
-        if (tookOver || document.hidden) return;
-        msg.textContent = 'T-Player install nahi hai.';
-        cta.classList.add('show');
-        hint.classList.add('show');
-      }, 2000);
+      visitBtn.onclick = function () {
+        if (videoSrc) window.open(videoSrc, '_blank', 'noopener');
+      };
 
+      // TURANT deep-link fire karo (koi second wait NAHI). App installed hai toh
+      // background me takeover hota hai (sahi auto-redirect). Nahi hai toh upar
+      // "Install T-Player" + "Visit" options turant dikhe hue hain.
       location.href = appUrl;
     })();
   </script>

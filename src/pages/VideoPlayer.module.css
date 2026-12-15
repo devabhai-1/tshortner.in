@@ -237,6 +237,28 @@
   font-weight: 800;
 }
 .appHandoff .cta { width: auto; padding: 12px 18px; font-size: 14px; }
+.appOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 340px;
+}
+.appOptions .cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.appOptions .cta:hover { transform: translateY(-1px); }
+.appOptions .cta:disabled { opacity: 0.45; cursor: not-allowed; }
 
 @media (max-width: 400px) {
   .options {
