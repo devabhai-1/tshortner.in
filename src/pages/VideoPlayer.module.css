@@ -2,266 +2,198 @@
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
-  justify-content: center;
-  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
-  background: radial-gradient(1200px 600px at 50% -10%, #1e2547 0%, #0f0f1e 55%);
+  flex-direction: column;
+  background:
+    radial-gradient(900px 480px at 50% -10%, rgba(0, 132, 255, 0.26), transparent 62%),
+    radial-gradient(700px 420px at 90% 110%, rgba(0, 188, 212, 0.14), transparent 60%),
+    #0b0f1e;
   color: #fff;
   font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
 }
 
-/* center vertically jab content chhota ho, overflow par top-aligned ho jaaye */
-.box { margin: auto; }
-
-.box {
-  width: 100%;
-  max-width: 420px;
-  background: rgba(26, 26, 46, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  padding: 22px 20px 18px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(8px);
-}
-
-.brand {
+/* ---- Top navbar ---- */
+.nav {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
+  padding: 14px 20px;
+  background: rgba(10, 14, 30, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
 }
-
-.brandDot {
-  width: 10px;
-  height: 10px;
+.navDot {
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: linear-gradient(135deg, #0084ff, #00bcd4);
-  box-shadow: 0 0 12px rgba(0, 132, 255, 0.7);
+  box-shadow: 0 0 14px rgba(0, 132, 255, 0.85);
 }
-
-.sub {
-  margin: 6px 0 18px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.55);
+.navTitle {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
 }
+.navTitle b { color: #4db4ff; font-weight: 900; }
 
-.adSlot {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #0b0b18;
-}
-
-.adSlot iframe,
-.adIframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-.adMedia {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.adPlaceholder {
-  width: 100%;
-  height: 100%;
+/* ---- Main content (centered, responsive) ---- */
+.content {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 14px;
+  gap: 22px;
+  padding: 28px 18px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
 }
 
-.adBadge {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  color: #00bcd4;
-  border: 1px solid rgba(0, 188, 212, 0.4);
-  border-radius: 999px;
-  padding: 4px 12px;
-}
-
-.timer {
+/* Player size box (16:9, mobile + PC dono par tagda) */
+.playerBox {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 16 / 9;
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(0, 132, 255, 0.22), transparent 60%),
+    linear-gradient(160deg, #141c34 0%, #0b0f1e 72%);
+  border: 1px solid rgba(0, 132, 255, 0.42);
+  box-shadow: 0 30px 70px rgba(0, 90, 255, 0.28), inset 0 0 60px rgba(0, 132, 255, 0.08);
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 16px 0 14px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.timerNum {
-  display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: rgba(0, 132, 255, 0.14);
-  border: 1px solid rgba(0, 132, 255, 0.45);
-  font-size: 18px;
+  gap: 12px;
+}
+.playerBadge {
+  font-size: 11px;
   font-weight: 800;
-  color: #4db4ff;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #00bcd4;
+  border: 1px solid rgba(0, 188, 212, 0.45);
+  background: rgba(0, 188, 212, 0.1);
+  padding: 5px 14px;
+  border-radius: 999px;
 }
-
-.cta {
-  display: block;
-  width: 100%;
-  padding: 14px 16px;
-  border: 0;
-  border-radius: 12px;
+.playIcon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
   background: linear-gradient(135deg, #0084ff, #00b0ff);
-  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  box-shadow: 0 0 0 0 rgba(0, 132, 255, 0.5);
+  animation: vpPing 1.9s ease-out infinite;
+}
+@keyframes vpPing {
+  0% { box-shadow: 0 0 0 0 rgba(0, 132, 255, 0.5); }
+  70% { box-shadow: 0 0 0 20px rgba(0, 132, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 132, 255, 0); }
+}
+.playerLabel {
+  margin: 0;
   font-size: 15px;
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-  box-shadow: 0 10px 24px rgba(0, 132, 255, 0.35);
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.92);
+  letter-spacing: 0.3px;
 }
 
-.cta:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 30px rgba(0, 132, 255, 0.45);
-}
-
-.options {
+/* ---- Action buttons ---- */
+.actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 2px 0 4px;
-}
-
-.optBtn {
-  padding: 13px 10px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
-}
-
-.optBtn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-.optPrimary {
-  background: linear-gradient(135deg, #0084ff, #00b0ff);
-  color: #fff;
-  box-shadow: 0 10px 24px rgba(0, 132, 255, 0.35);
-}
-.optPrimary:hover { transform: translateY(-1px); }
-
-.optSecondary {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.18);
-}
-.optSecondary:hover { background: rgba(255, 255, 255, 0.14); }
-
-.videoArea {
+  gap: 12px;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  max-width: 420px;
+}
+.actionInstall,
+.actionPlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 14px;
   border-radius: 14px;
-  overflow: hidden;
-  background: #000;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+  text-decoration: none;
 }
-
-.videoTag {
-  display: block;
-  width: 100%;
-  height: 100%;
+.actionInstall {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
+.actionInstall:hover { background: rgba(255, 255, 255, 0.15); transform: translateY(-1px); }
+.actionPlay {
+  color: #fff;
+  background: linear-gradient(135deg, #0084ff, #00b0ff);
+  border: 0;
+  box-shadow: 0 12px 28px rgba(0, 132, 255, 0.4);
+}
+.actionPlay:hover { transform: translateY(-1px); box-shadow: 0 16px 34px rgba(0, 132, 255, 0.5); }
 
+/* ---- Footnotes ---- */
 .hint {
-  margin: 10px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.55);
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.62);
+  text-align: center;
+  max-width: 420px;
 }
+.hint strong { color: #7ee8a9; font-weight: 700; }
 
 .foot {
-  margin-top: 14px;
+  margin: 6px 0 0;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.75);
   word-break: break-all;
 }
-
 .footSmall {
   margin: 8px 0 0;
   font-size: 11px;
-  line-height: 1.5;
   color: rgba(255, 255, 255, 0.38);
 }
 
-/* Android handoff: app khul raha hai + Play Store fallback */
-.appHandoff {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 20px 0 6px;
+/* ---- Invalid link card ---- */
+.box {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  background: rgba(26, 26, 46, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 24px 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
   text-align: center;
 }
-.appHandoff p {
-  margin: 0;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.75);
-}
-.appHandoffBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(0, 132, 255, 0.14);
-  border: 1px solid rgba(0, 132, 255, 0.45);
-  color: #4db4ff;
-  font-size: 14px;
-  font-weight: 800;
-}
-.appHandoff .cta { width: auto; padding: 12px 18px; font-size: 14px; }
-.appOptions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 340px;
-}
-.appOptions .cta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding: 13px 16px;
-  border-radius: 14px;
-  font-size: 15px;
+.box h1 { font-size: 20px; margin: 0 0 8px; }
+.box p { font-size: 14px; color: rgba(255, 255, 255, 0.6); margin: 0 0 16px; }
+.cta {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0084ff, #00b0ff);
+  color: #fff;
   font-weight: 800;
   text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  box-shadow: 0 12px 28px rgba(0, 132, 255, 0.4);
 }
-.appOptions .cta:hover { transform: translateY(-1px); }
-.appOptions .cta:disabled { opacity: 0.45; cursor: not-allowed; }
 
-@media (max-width: 400px) {
-  .options {
-    grid-template-columns: 1fr;
-  }
+/* Mobile: buttons ek ke neeche (narrow screens par) */
+@media (max-width: 420px) {
+  .actions { grid-template-columns: 1fr; }
+  .playIcon { width: 56px; height: 56px; font-size: 20px; }
 }

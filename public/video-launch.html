@@ -9,136 +9,151 @@
     * { margin:0; padding:0; box-sizing:border-box; }
     body {
       min-height:100vh; min-height:100dvh;
-      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      display:flex; flex-direction:column;
       background:
-        radial-gradient(900px 480px at 50% -10%, rgba(0,132,255,.28), transparent 62%),
-        radial-gradient(700px 420px at 88% 108%, rgba(0,188,212,.16), transparent 60%),
+        radial-gradient(900px 480px at 50% -10%, rgba(0,132,255,.26), transparent 62%),
+        radial-gradient(700px 420px at 90% 110%, rgba(0,188,212,.14), transparent 60%),
         #0b0f1e;
+      color:#fff;
       font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
-      color:#fff; padding:20px 16px;
+      -webkit-font-smoothing:antialiased;
+      padding-bottom:calc(20px + env(safe-area-inset-bottom));
     }
-    /* 3:2 player frame */
-    .frame {
+    /* ---- Top navbar ---- */
+    .nav {
+      display:flex; align-items:center; gap:10px;
+      padding:14px 20px;
+      background:rgba(10,14,30,.72);
+      border-bottom:1px solid rgba(255,255,255,.08);
+      backdrop-filter:blur(10px);
+      position:sticky; top:0; z-index:5;
+    }
+    .navDot {
+      width:12px; height:12px; border-radius:50%;
+      background:linear-gradient(135deg,#0084ff,#00bcd4);
+      box-shadow:0 0 14px rgba(0,132,255,.85);
+    }
+    .navTitle { font-size:15px; font-weight:700; letter-spacing:.3px; }
+    .navTitle b { color:#4db4ff; font-weight:900; }
+
+    /* ---- Main content (centered, responsive) ---- */
+    .content {
+      flex:1; display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      gap:22px; padding:28px 18px;
+      width:100%; max-width:480px; margin:0 auto;
+    }
+
+    /* Player-size box (16:9, mobile + PC dono par tagda) */
+    .playerBox {
       position:relative;
-      width:min(460px, 100%);
-      aspect-ratio:3 / 2;
-      border-radius:26px;
-      overflow:hidden;
-      background:linear-gradient(160deg, #141c34 0%, #0b0f1e 70%);
-      border:1px solid rgba(0,132,255,.4);
-      box-shadow:0 30px 80px rgba(0,90,255,.28), inset 0 0 70px rgba(0,132,255,.08);
+      width:100%; max-width:420px;
+      aspect-ratio:16/9;
+      border-radius:22px; overflow:hidden;
+      background:
+        radial-gradient(120% 120% at 50% 0%, rgba(0,132,255,.22), transparent 60%),
+        linear-gradient(160deg,#141c34 0%,#0b0f1e 72%);
+      border:1px solid rgba(0,132,255,.42);
+      box-shadow:0 30px 70px rgba(0,90,255,.28), inset 0 0 60px rgba(0,132,255,.08);
       display:flex; flex-direction:column; align-items:center; justify-content:center;
-      gap:14px; text-align:center; cursor:pointer;
-      padding:20px;
+      gap:12px;
     }
-    .frame::before {
+    .playerBox::before {
       content:''; position:absolute; inset:-45%;
-      background:conic-gradient(from 0deg, transparent 68%, rgba(0,156,255,.22) 84%, transparent);
+      background:conic-gradient(from 0deg, transparent 68%, rgba(0,156,255,.2) 84%, transparent);
       animation:spin 7s linear infinite;
       pointer-events:none;
     }
+    .playerBox > * { position:relative; z-index:1; }
     @keyframes spin { to { transform:rotate(360deg); } }
-    .frame > * { position:relative; z-index:1; }
-
     .badge {
       font-size:11px; font-weight:800; letter-spacing:2.5px; text-transform:uppercase;
       color:#00bcd4; border:1px solid rgba(0,188,212,.45); background:rgba(0,188,212,.1);
       padding:5px 14px; border-radius:999px;
     }
-    .brand { font-size:30px; font-weight:900; letter-spacing:-.5px; }
-    .brand span { color:#00bcd4; }
-    .msg {
-      font-size:14px; color:rgba(255,255,255,.75); max-width:300px; line-height:1.5;
-      min-height:20px;
-    }
-    .play {
+    .playIcon {
       width:64px; height:64px; border-radius:50%;
       background:linear-gradient(135deg,#0084ff,#00b0ff);
       display:flex; align-items:center; justify-content:center;
       box-shadow:0 0 0 0 rgba(0,132,255,.5);
-      animation:ping 1.8s ease-out infinite;
-      margin-bottom:4px;
+      animation:ping 1.9s ease-out infinite;
     }
-    .play svg { width:26px; height:26px; fill:#fff; margin-left:4px; }
+    .playIcon svg { width:24px; height:24px; fill:#fff; margin-left:3px; }
     @keyframes ping {
       0% { box-shadow:0 0 0 0 rgba(0,132,255,.5); }
-      70% { box-shadow:0 0 0 22px rgba(0,132,255,0); }
+      70% { box-shadow:0 0 0 20px rgba(0,132,255,0); }
       100% { box-shadow:0 0 0 0 rgba(0,132,255,0); }
     }
-    .cta {
-      display:inline-flex;
-      align-items:center; gap:8px;
-      background:linear-gradient(135deg,#0084ff,#00b0ff);
-      padding:13px 28px; border-radius:999px; font-weight:800; font-size:15px;
-      box-shadow:0 12px 30px rgba(0,132,255,.45);
-      animation:pulse 1.6s ease-in-out infinite;
+    .playerLabel { font-size:15px; font-weight:800; color:rgba(255,255,255,.92); letter-spacing:.3px; }
+
+    /* ---- Buttons ---- */
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; max-width:420px; }
+    .btn {
+      display:flex; align-items:center; justify-content:center;
+      padding:14px; border-radius:14px; font-size:15px; font-weight:800;
+      cursor:pointer; transition:transform .12s ease, box-shadow .15s ease;
+      text-decoration:none; color:#fff; border:0;
     }
-    .cta:disabled { opacity:.45; cursor:not-allowed; animation:none; box-shadow:none; }
-    @keyframes pulse { 50% { transform:scale(1.04); } }
-    .opts { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; }
-    .opts .cta { display:flex; justify-content:center; }
-    .cta.show { display:inline-flex; }
-    .hint {
-      display:block;
-      font-size:11px; color:rgba(255,255,255,.45); max-width:320px; line-height:1.5;
+    .btnInstall { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); }
+    .btnInstall:hover { background:rgba(255,255,255,.15); transform:translateY(-1px); }
+    .btnPlay { background:linear-gradient(135deg,#0084ff,#00b0ff); box-shadow:0 12px 28px rgba(0,132,255,.4); }
+    .btnPlay:hover { transform:translateY(-1px); box-shadow:0 16px 34px rgba(0,132,255,.5); }
+
+    .hint { font-size:13px; line-height:1.55; color:rgba(255,255,255,.62); text-align:center; max-width:420px; }
+    .hint strong { color:#7ee8a9; }
+    .foot { font-size:13px; color:rgba(255,255,255,.75); word-break:break-all; text-align:center; }
+    .foot b { font-weight:800; }
+    .footSmall { font-size:11px; color:rgba(255,255,255,.38); text-align:center; }
+    .footSmall a { color:#4db4ff; }
+
+    /* Mobile: buttons ek ke neeche */
+    @media (max-width:420px) {
+      .actions { grid-template-columns:1fr; }
+      .playIcon { width:56px; height:56px; }
     }
-    .hint.show { display:block; }
-    .hint b { color:#7ee8a9; }
-    .foot { margin-top:14px; font-size:11px; color:rgba(255,255,255,.3); }
   </style>
 </head>
 <body>
-  <div class="frame" id="frame">
-    <div class="badge">T-Player</div>
-    <div class="brand">T<span>Shortner</span></div>
-    <div class="play" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+  <nav class="nav">
+    <span class="navDot"></span>
+    <span class="navTitle">T-Shortner <b>Player</b></span>
+  </nav>
+
+  <div class="content">
+    <div class="playerBox">
+      <div class="badge">T-Player</div>
+      <div class="playIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+      <p class="playerLabel">Play Video T-Player</p>
     </div>
-    <p class="msg" id="msg">Video abhi kholo — option chuno:</p>
-    <div class="opts">
-      <a class="cta" id="installBtn" target="_blank" rel="noopener">⬇ Install T-Player</a>
-      <button class="cta" id="visitBtn" type="button" disabled>▶ Visit</button>
+
+    <div class="actions">
+      <a class="btn btnInstall" id="installBtn" target="_blank" rel="noopener">⬇ Get Install</a>
+      <button class="btn btnPlay" id="playBtn" type="button">▶ Play Video</button>
     </div>
-    <p class="hint" id="hint">App install hai toh video <b>khud khul jayegi</b> — nahi toh upar option chuno.</p>
+
+    <p class="hint">Video <strong>T-Player app</strong> me khulti hai. Install nahi hai toh pehle <strong>Get Install</strong> dabao.</p>
+    <p class="foot">Link ID: <b id="idEl">—</b></p>
+    <p class="footSmall">© 2026 TShortner · <a href="https://tshortner.in">tshortner.in</a></p>
   </div>
-  <p class="foot">© 2026 TShortner · <a href="https://tshortner.in" style="color:#4db4ff">tshortner.in</a></p>
 
   <script>
     (function () {
       var segs = location.pathname.split('/').filter(Boolean);
       var id = segs.length ? segs[segs.length - 1] : '';
+      var idEl = document.getElementById('idEl');
+      if (idEl) idEl.textContent = id || '—';
+
+      // "Play Video" = T-Player app me kholo (deep-link). Browser me video NAHI.
       var appUrl = 'tshortner://video/' + encodeURIComponent(id);
       // Play Store referrer se install hote hi app me wahi video khulegi
       var storeUrl = 'https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_v_' + encodeURIComponent(id);
 
-      var msg = document.getElementById('msg');
-      var installBtn = document.getElementById('installBtn');
-      var visitBtn = document.getElementById('visitBtn');
+      document.getElementById('installBtn').href = storeUrl;
+      document.getElementById('playBtn').onclick = function () { location.href = appUrl; };
 
-      // "Install T-Player" = seedha Play Store
-      installBtn.href = storeUrl;
-
-      // "Visit" = browser me hi video (R2) kholo — Firebase se R2 URL lao
-      var videoSrc = '';
-      fetch('https://tshortner-in-default-rtdb.asia-southeast1.firebasedatabase.app/allLinks/' + encodeURIComponent(id) + '.json', { mode: 'cors' })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          if (d && d.r2 && d.r2.url) {
-            videoSrc = String(d.r2.url);
-            visitBtn.disabled = false;
-            msg.textContent = 'Video ready — Visit dabao.';
-          }
-        })
-        .catch(function () { /* R2 abhi nahi */ });
-
-      visitBtn.onclick = function () {
-        if (videoSrc) window.open(videoSrc, '_blank', 'noopener');
-      };
-
-      // TURANT deep-link fire karo (koi second wait NAHI). App installed hai toh
-      // background me takeover hota hai (sahi auto-redirect). Nahi hai toh upar
-      // "Install T-Player" + "Visit" options turant dikhe hue hain.
-      location.href = appUrl;
+      // Android: TURANT deep-link background me fire karo — app installed hai toh
+      // khud takeover hota hai (sahi auto-redirect). Koi second wait NAHI.
+      if (/android/i.test(navigator.userAgent)) location.href = appUrl;
     })();
   </script>
 </body>
