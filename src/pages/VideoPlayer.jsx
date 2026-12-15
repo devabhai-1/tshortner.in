@@ -169,13 +169,23 @@ export default function VideoPlayer() {
       </nav>
 
       <div className={styles.content}>
-        <div className={styles.playerBox}>
-          <div className={styles.playerBadge}>T-Player</div>
-          <div className={styles.playIcon} aria-hidden>▶</div>
-          <p className={styles.playerLabel}>Play Video T-Player</p>
-        </div>
+        <button
+          type="button"
+          className={styles.playerBox}
+          onClick={playInApp}
+          aria-label="Play Video T-Player"
+        >
+          <span className={styles.playerBadge}>T-Player</span>
+          <span className={styles.playIcon} aria-hidden>
+            <svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+          </span>
+          <span className={styles.playerLabel}>Play Video T-Player</span>
+        </button>
 
         <div className={styles.actions}>
+          <button type="button" className={styles.actionPlay} onClick={playInApp}>
+            ▶ Play Video
+          </button>
           <a
             className={styles.actionInstall}
             href={PLAY_STORE_URL(validId)}
@@ -185,9 +195,6 @@ export default function VideoPlayer() {
           >
             ⬇ Get Install
           </a>
-          <button type="button" className={styles.actionPlay} onClick={playInApp}>
-            ▶ Play Video
-          </button>
         </div>
 
         <p className={styles.hint}>
