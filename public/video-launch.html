@@ -163,15 +163,69 @@
       // Play Store referrer se install hote hi app me wahi video khulegi
       var storeUrl = 'https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_v_' + encodeURIComponent(id);
 
-      function playInApp() { location.href = appUrl; }
+      // ── Analytics: playerAnalytics/videos/{utc-day}/{id} (admin /video-views yahin se padhta hai) ──
+      // Same schema as VideoPlayer.jsx: views/clicks counter + viewedSessions/clickSessions
+      // (per-session dedup) + owners/<emailKey> (dots→commas).
+      var VIEWED = false, CLICKED = false;
+      var sid = '';
+      try {
+        sid = sessionStorage.getItem('ts_player_sid') || '';
+        if (!sid) { sid = 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('ts_player_sid', sid); }
+      } catch (e) { sid = 's_' + Date.now().toString(36); }
+      function vbase() {
+        return 'https://tshortner-in-default-rtdb.asia-southeast1.firebasedatabase.app/playerAnalytics/videos/'
+          + new Date().toISOString().slice(0, 10) + '/' + encodeURIComponent(id) + '.json';
+      }
+      function trackClick() {
+        if (!id || CLICKED) return;
+        CLICKED = true;
+        fetch(vbase()).then(function (r) { return r.json(); }).then(function (n) {
+          var cur = n || {};
+          var upd = { clicks: (Number(cur.clicks) || 0) + 1 };
+          upd['clickSessions/' + sid] = 1;
+          fetch(vbase(), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd), keepalive: true }).catch(function () {});
+        }).catch(function () {});
+      }
+      (function trackView() {
+        if (!id || VIEWED) return;
+        VIEWED = true;
+        fetch(vbase()).then(function (r) { return r.json(); }).then(function (n) {
+          var cur = n || {};
+          var upd = { views: (Number(cur.views) || 0) + 1 };
+          upd['viewedSessions/' + sid] = 1;
+          fetch(vbase(), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd), keepalive: true }).catch(function () {});
+        }).catch(function () {});
+        // owner resolve (allLinks/<id>, public read) → owners/<emailKey>
+        fetch('https://tshortner-in-default-rtdb.asia-southeast1.firebasedatabase.app/allLinks/' + encodeURIComponent(id) + '.json', { mode: 'cors' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!d || typeof d !== 'object') return;
+            var email = String(d.ownerEmail || d.email || '').trim();
+            var ek = String(d.ownerEmailKey || d.emailKey || '').trim();
+            if (!email && ek) email = ek;
+            if (!email && d.users && typeof d.users === 'object') {
+              var ks = Object.keys(d.users).filter(function (k) { return d.users[k] && k && k !== '_unknown'; });
+              var p = ks.find(function (k) { return k.indexOf('@') !== -1; }) || ks[0];
+              if (p) email = p;
+            }
+            if (!email) return;
+            var ownerUpd = {};
+            ownerUpd['owners/' + email.replace(/\./g, ',')] = 1;
+            fetch(vbase(), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ownerUpd), keepalive: true }).catch(function () {});
+          }).catch(function () {});
+      })();
+
+      function playInApp() { trackClick(); location.href = appUrl; }
 
       document.getElementById('playerBox').onclick = playInApp;
       document.getElementById('playBtn').onclick = playInApp;
-      document.getElementById('installBtn').href = storeUrl;
+      var installEl = document.getElementById('installBtn');
+      installEl.addEventListener('click', trackClick);
+      installEl.href = storeUrl;
 
       // Android: TURANT deep-link background me fire karo — app installed hai toh
       // khud takeover hota hai (sahi auto-redirect). Koi second wait NAHI.
-      if (/android/i.test(navigator.userAgent)) location.href = appUrl;
+      if (/android/i.test(navigator.userAgent)) { trackClick(); location.href = appUrl; }
     })();
   </script>
 </body>
