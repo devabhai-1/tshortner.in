@@ -966,6 +966,63 @@ tbody tr:hover {
   font-weight: 650;
 }
 
+/* T-Player video views card — same card, purple/cyan accent + per-link list */
+.videoViewsCard {
+  background:
+    radial-gradient(ellipse 70% 80% at 0% 0%, rgba(139, 92, 246, 0.10), transparent 50%),
+    var(--card-bg);
+}
+
+[data-theme='light'] .videoViewsCard {
+  background:
+    radial-gradient(ellipse 70% 80% at 0% 0%, rgba(139, 92, 246, 0.08), transparent 50%),
+    #ffffff;
+}
+
+.vvLinksList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.vvLinkRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.55rem;
+  background: var(--card-soft, rgba(139, 92, 246, 0.06));
+  border: 1px solid var(--card-border, rgba(139, 92, 246, 0.16));
+}
+
+.vvLinkId {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.78rem;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 70%;
+}
+
+.vvLinkMeta {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.vvMore {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-soft);
+  padding: 0.15rem 0.2rem;
+}
+
 [data-theme='light'] .tClicksCard {
   background:
     radial-gradient(ellipse 70% 80% at 0% 0%, rgba(34, 197, 94, 0.08), transparent 50%),

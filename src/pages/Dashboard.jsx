@@ -155,6 +155,16 @@ function Dashboard() {
     updatedAt: 0,
     byDay: {},
   });
+  // T-Player /video/<id> ke views/clicks (playerAnalytics/videos, writers se)
+  const [videoViews, setVideoViews] = useState({
+    totalViews: 0,
+    totalClicks: 0,
+    todayViews: 0,
+    todayClicks: 0,
+    users: 0,
+    links: [],
+    updatedAt: 0,
+  });
   const [filterClickPulse, setFilterClickPulse] = useState(false);
   const [chartMetric, setChartMetric] = useState('earning');
   const [chartIntro, setChartIntro] = useState(true);
@@ -297,6 +307,57 @@ function Dashboard() {
       lastTotal = total;
     });
     return () => unsub();
+  }, [user?.email]);
+
+  // T-Player video views — /video/<id> page ke writers (playerAnalytics/videos)
+  // se user ki APNI links ke views/clicks (owner = is emailKey ke saath likhi gayi).
+  useEffect(() => {
+    if (!user?.email) return undefined;
+    const emailKey = emailToKey(user.email);
+    const unsubscribe = onValue(ref(db, 'playerAnalytics/videos'), (snap) => {
+      const data = snap.val() || {};
+      let totalViews = 0;
+      let totalClicks = 0;
+      let users = 0;
+      const perLink = [];
+      const dateKeys = Object.keys(data).sort();
+      const lastDay = dateKeys[dateKeys.length - 1] || '';
+      for (const d of dateKeys) {
+        const day = data[d] || {};
+        for (const id in day) {
+          const node = day[id] || {};
+          if (!node.owners || !node.owners[emailKey]) continue; // sirf user ki link
+          const views = Number(node.views) || 0;
+          const clicks = Number(node.clicks) || 0;
+          totalViews += views;
+          totalClicks += clicks;
+          perLink.push({ id, views: views, clicks: clicks });
+          if (d === lastDay) {
+            users += Object.keys(node.viewedSessions || {}).length;
+          }
+        }
+      }
+      perLink.sort((a, b) => b.views - a.views);
+      const todayNode = data[lastDay] || {};
+      let tv = 0; let tc = 0;
+      for (const id in todayNode) {
+        const node = todayNode[id] || {};
+        if (node.owners && node.owners[emailKey]) {
+          tv += Number(node.views) || 0;
+          tc += Number(node.clicks) || 0;
+        }
+      }
+      setVideoViews({
+        totalViews: totalViews,
+        totalClicks: totalClicks,
+        todayViews: tv,
+        todayClicks: tc,
+        users: users,
+        links: perLink,
+        updatedAt: Date.now(),
+      });
+    });
+    return () => unsubscribe();
   }, [user?.email]);
 
   useEffect(() => {
@@ -556,6 +617,52 @@ function Dashboard() {
             Date-wise clicks neeche <strong>Daily Performance (90 days)</strong> table me live
             update hote rehte hain.
           </p>
+        </section>
+
+        {/* T-Player video views — aapki links ke /video/<id> page views + app clicks */}
+        <section className={`${styles.tClicksCard} ${styles.videoViewsCard}`} aria-labelledby="v-views-heading">
+          <div className={styles.tClicksHead}>
+            <div>
+              <p className={styles.planEyebrow}>T-Player</p>
+              <h2 id="v-views-heading">Video views</h2>
+              <p className={styles.tClicksLead}>
+                Aapki links par T-Player (/video/) se aaye views aur app clicks — live update hote rehte hain.
+              </p>
+            </div>
+            <span className={styles.tClicksLive} aria-live="polite">
+              <span className={styles.tClicksLiveDot} aria-hidden />
+              Live
+            </span>
+          </div>
+          <div className={styles.tClicksGrid}>
+            <div className={styles.tClicksStat}>
+              <span className={styles.tClicksLabel}>Today</span>
+              <strong className={styles.tClicksValue}>{formatNumber(videoViews.todayViews)}</strong>
+              <span className={styles.tClicksSub}>Views today · {formatNumber(videoViews.todayClicks)} clicks</span>
+            </div>
+            <div className={styles.tClicksStat}>
+              <span className={styles.tClicksLabel}>All time</span>
+              <strong className={styles.tClicksValue}>{formatNumber(videoViews.totalViews)}</strong>
+              <span className={styles.tClicksSub}>{formatNumber(videoViews.totalClicks)} app clicks · {formatNumber(videoViews.users)} users aaj</span>
+            </div>
+          </div>
+          {videoViews.links.length ? (
+            <div className={styles.vvLinksList}>
+              {videoViews.links.slice(0, 6).map((l) => (
+                <div key={l.id} className={styles.vvLinkRow}>
+                  <code className={styles.vvLinkId}>/{l.id}</code>
+                  <span className={styles.vvLinkMeta}>👁 {formatNumber(l.views)} · ⚡ {formatNumber(l.clicks)}</span>
+                </div>
+              ))}
+              {videoViews.links.length > 6 ? (
+                <p className={styles.vvMore}>+ {videoViews.links.length - 6} aur links</p>
+              ) : null}
+            </div>
+          ) : (
+            <p className={styles.tClicksFoot}>
+              Abhi aapki koi link par T-Player view nahi aaya. Koi video link share karega to yahan live dikhega.
+            </p>
+          )}
         </section>
 
         {/* HERO EARNING CARD — premium centerpiece */}
