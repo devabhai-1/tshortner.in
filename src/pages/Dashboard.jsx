@@ -152,6 +152,9 @@ function Dashboard() {
   const [showWelcomeBonusBanner, setShowWelcomeBonusBanner] = useState(false);
   const [monetizationPaused, setMonetizationPaused] = useState(false);
   const [pausedPopupDismissed, setPausedPopupDismissed] = useState(false);
+  const [tplayerNameInput, setTplayerNameInput] = useState('');
+  const [tplayerNameSaving, setTplayerNameSaving] = useState(false);
+  const [tplayerNameMsg, setTplayerNameMsg] = useState('');
   const [filterClicks, setFilterClicks] = useState({
     total: 0,
     daily: 0,
@@ -235,6 +238,7 @@ function Dashboard() {
         const profile = data.profile || {};
         const savedTg = String(profile.telegramUsername || '').trim();
         setTelegramUsername(savedTg);
+        setTplayerNameInput(String(profile.tplayerName || '').trim());
         setProfileChecked(true);
         const dash = data.dashboard || {};
         const wallet = data.wallet || {};
@@ -490,6 +494,30 @@ function Dashboard() {
     } catch { /* ignore */ }
   }, [user?.email]);
 
+  const saveTplayerName = useCallback(async (e) => {
+    e?.preventDefault();
+    if (!user?.email) return;
+    const clean = String(tplayerNameInput || '').trim().slice(0, 40);
+    setTplayerNameSaving(true);
+    setTplayerNameMsg('');
+    try {
+      const emailKey = emailToKey(user.email);
+      await update(ref(db, `users/${emailKey}/profile`), {
+        tplayerName: clean,
+      });
+      setTplayerNameMsg(
+        clean
+          ? `Saved! App me ab "${clean}" dikhega.`
+          : 'Cleared! App me ab default User number dikhega.',
+      );
+      setTimeout(() => setTplayerNameMsg(''), 3500);
+    } catch {
+      setTplayerNameMsg('Save fail ho gaya — dobara try karo.');
+    } finally {
+      setTplayerNameSaving(false);
+    }
+  }, [user?.email, tplayerNameInput]);
+
   const needsTelegram = profileChecked && !telegramUsername;
 
 
@@ -669,6 +697,32 @@ function Dashboard() {
             earning yahan dikhegi. Withdraw <Link to="/wallet">Wallet</Link> se ($10 min).
           </p>
         </aside>
+
+        <section className={styles.tplayerNameCard} aria-labelledby="tplayer-name-heading">
+          <div className={styles.tplayerNameHead}>
+            <div>
+              <h2 id="tplayer-name-heading">📱 T-Player Profile Name</h2>
+              <p>
+                App ke <code>/link/</code> profile par aapka naam yahan se dikhega. Khali rakhne par default{' '}
+                <strong>User 1, User 2...</strong> dikhta hai (aapka email kabhi show nahi hota).
+              </p>
+            </div>
+          </div>
+          <form onSubmit={saveTplayerName} className={styles.tplayerNameForm}>
+            <input
+              type="text"
+              maxLength={40}
+              placeholder="Apna T-Player display name likho (e.g. Movie Hub)"
+              value={tplayerNameInput}
+              onChange={(e) => setTplayerNameInput(e.target.value)}
+              disabled={tplayerNameSaving}
+            />
+            <button type="submit" disabled={tplayerNameSaving}>
+              {tplayerNameSaving ? 'Saving…' : 'Save Name'}
+            </button>
+          </form>
+          {tplayerNameMsg ? <p className={styles.tplayerNameMsg}>{tplayerNameMsg}</p> : null}
+        </section>
 
         {showWelcomeBonusBanner && welcomeBonus > 0 && (
           <div className={styles.welcomeBanner}>

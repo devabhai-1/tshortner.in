@@ -4,145 +4,280 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>TShortner — Open Link in T-Player</title>
+  <title>T-Player — Secure Link</title>
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
     body {
       min-height:100vh; min-height:100dvh;
       display:flex; flex-direction:column;
       background:
-        radial-gradient(900px 500px at 50% -12%, rgba(0,132,255,.34), transparent 60%),
-        radial-gradient(760px 460px at 92% 112%, rgba(0,188,212,.2), transparent 58%),
-        #070a16;
+        radial-gradient(960px 540px at 50% -14%, rgba(0,132,255,.34), transparent 62%),
+        radial-gradient(760px 460px at 92% 112%, rgba(0,229,255,.20), transparent 58%),
+        #050812;
       color:#fff;
       font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
       -webkit-font-smoothing:antialiased;
       padding-bottom:calc(24px + env(safe-area-inset-bottom));
     }
     .nav {
-      display:flex; align-items:center; gap:11px;
-      padding:15px 22px;
-      background:rgba(8,11,24,.82);
-      border-bottom:1px solid rgba(0,132,255,.22);
+      display:flex; align-items:center; justify-content:space-between; gap:11px;
+      padding:14px 20px;
+      background:rgba(8,12,24,.88);
+      border-bottom:1px solid rgba(0,180,255,.24);
       backdrop-filter:blur(12px);
       position:sticky; top:0; z-index:10;
-      box-shadow:0 8px 30px rgba(0,0,0,.5);
     }
+    .navLeft { display:flex; align-items:center; gap:10px; }
     .navDot {
-      width:13px; height:13px; border-radius:50%;
+      width:12px; height:12px; border-radius:50%;
       background:linear-gradient(135deg,#0084ff,#00e5ff);
-      box-shadow:0 0 16px rgba(0,180,255,.95),0 0 4px rgba(0,180,255,.9);
+      box-shadow:0 0 14px rgba(0,229,255,.95);
     }
-    .navTitle { font-size:16px; font-weight:800; letter-spacing:.4px; }
+    .navTitle { font-size:16px; font-weight:800; letter-spacing:.3px; }
     .navTitle b {
       background:linear-gradient(90deg,#4db4ff,#00e5ff);
-      -webkit-background-clip:text; background-clip:text; color:transparent; font-weight:900;
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+    }
+    .navPill {
+      font-size:11px; font-weight:800; letter-spacing:.5px;
+      padding:5px 11px; border-radius:999px;
+      color:#7eeeff; background:rgba(0,229,255,.12);
+      border:1px solid rgba(0,229,255,.35);
     }
 
     .content {
       flex:1; display:flex; flex-direction:column;
       align-items:center; justify-content:center;
-      gap:22px; padding:32px 18px;
-      width:100%; max-width:520px; margin:0 auto;
+      gap:16px; padding:22px 16px;
+      width:100%; max-width:480px; margin:0 auto;
     }
 
-    .heroBox {
-      position:relative;
-      width:100%; max-width:440px;
-      aspect-ratio:16/9;
-      border:0; margin:0; padding:0;
-      font:inherit; color:inherit; cursor:pointer;
-      overflow:hidden; border-radius:26px;
-      background:
-        radial-gradient(130% 130% at 50% 0%, rgba(0,150,255,.3), transparent 62%),
-        linear-gradient(165deg,#182246 0%,#0a0f22 74%);
-      box-shadow:0 40px 90px rgba(0,100,255,.35), inset 0 0 80px rgba(0,150,255,.14);
-      display:flex; flex-direction:column; align-items:center; justify-content:center;
-      gap:14px; text-align:center;
-      transition:transform .18s ease, box-shadow .18s ease;
+    .wvBanner {
+      display:none; width:100%;
+      padding:12px 14px; border-radius:16px;
+      background:rgba(245,158,11,.14);
+      border:1px solid rgba(251,191,36,.42);
+      color:#fde68a; font-size:12.5px; line-height:1.45;
+      align-items:center; justify-content:space-between; gap:10px;
     }
-    .heroBox::before {
-      content:''; position:absolute; inset:0; border-radius:26px; padding:1px;
-      background:conic-gradient(from 0deg, transparent 60%, rgba(0,180,255,.55), transparent 86%);
-      -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite:xor; mask-composite:exclude;
-      animation:spin 5s linear infinite; pointer-events:none;
+    .wvBanner.show { display:flex; }
+    .wvBtn {
+      flex-shrink:0; padding:8px 12px; border-radius:10px;
+      background:#fbbf24; color:#1c1917; font-weight:800; font-size:12px;
+      text-decoration:none; border:0; cursor:pointer;
     }
-    @keyframes spin { to { transform:rotate(360deg); } }
-    .heroBox:hover { transform:translateY(-3px); box-shadow:0 50px 110px rgba(0,100,255,.45); }
-    .heroBox > * { position:relative; z-index:1; }
 
+    .card {
+      width:100%;
+      padding:24px 20px;
+      border-radius:24px;
+      background:linear-gradient(165deg,#121c38 0%,#0b1020 75%);
+      border:1px solid rgba(0,229,255,.30);
+      box-shadow:0 30px 70px rgba(0,100,255,.28), inset 0 0 60px rgba(0,150,255,.08);
+      display:flex; flex-direction:column; align-items:center; text-align:center;
+      gap:15px;
+    }
+
+    .badgeRow {
+      display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px;
+    }
     .badge {
-      font-size:11px; font-weight:800; letter-spacing:2.4px; text-transform:uppercase;
-      color:#00e5ff; border:1px solid rgba(0,200,240,.5); background:rgba(0,188,212,.14);
-      padding:6px 16px; border-radius:999px; box-shadow:0 0 18px rgba(0,200,240,.35);
+      font-size:11px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase;
+      color:#00e5ff; border:1px solid rgba(0,200,240,.45); background:rgba(0,188,212,.14);
+      padding:5px 13px; border-radius:999px;
     }
-    .playIcon {
-      width:80px; height:80px; border-radius:50%;
+    .badgeGreen {
+      font-size:11px; font-weight:800; letter-spacing:.6px;
+      color:#4ade80; border:1px solid rgba(74,222,128,.4); background:rgba(74,222,128,.12);
+      padding:5px 11px; border-radius:999px;
+    }
+
+    .creatorBox {
+      display:none; width:100%; padding:11px 14px; border-radius:14px;
+      background:rgba(0,132,255,.10); border:1px solid rgba(0,229,255,.22);
+      align-items:center; justify-content:space-between; gap:10px; text-align:left;
+    }
+    .creatorBox.show { display:flex; }
+    .creatorLeft { display:flex; align-items:center; gap:10px; min-width:0; }
+    .creatorAvatar {
+      width:36px; height:36px; border-radius:11px; flex-shrink:0;
       background:linear-gradient(135deg,#0084ff,#00e5ff);
-      display:flex; align-items:center; justify-content:center; color:#fff;
-      box-shadow:0 0 0 0 rgba(0,160,255,.55);
-      animation:ping 2s ease-out infinite;
+      color:#04111d; font-weight:900; font-size:14px;
+      display:grid; place-items:center;
     }
-    .playIcon svg { width:30px; height:30px; fill:#fff; }
-    @keyframes ping {
-      0% { box-shadow:0 0 0 0 rgba(0,160,255,.55); }
-      70% { box-shadow:0 0 0 26px rgba(0,160,255,0); }
-      100% { box-shadow:0 0 0 0 rgba(0,160,255,0); }
+    .creatorName {
+      font-size:14px; font-weight:800; color:#f1f5f9;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
     }
-    .heroLabel { font-size:17px; font-weight:800; color:rgba(255,255,255,.95); letter-spacing:.3px; }
+    .creatorSub { font-size:11.5px; color:#94a3b8; margin-top:2px; }
+    .creatorPill {
+      flex-shrink:0; font-size:11px; font-weight:800; color:#7eeeff;
+      background:rgba(0,229,255,.12); padding:5px 9px; border-radius:999px;
+      border:1px solid rgba(0,229,255,.28);
+    }
 
-    .actions { display:grid; grid-template-columns:1fr; gap:12px; width:100%; max-width:440px; }
+    .ringWrap {
+      position:relative; width:126px; height:126px;
+      display:grid; place-items:center;
+    }
+    .ringSvg { width:126px; height:126px; transform:rotate(-90deg); }
+    .ringBg { fill:none; stroke:rgba(255,255,255,.1); stroke-width:8; }
+    .ringFg {
+      fill:none; stroke:url(#grad); stroke-width:8; stroke-linecap:round;
+      stroke-dasharray:339.292; stroke-dashoffset:0;
+      transition:stroke-dashoffset 0.35s linear;
+    }
+    .ringCenter {
+      position:absolute; inset:0;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+    }
+    .ringNum { font-size:34px; font-weight:900; line-height:1; color:#fff; }
+    .ringSub {
+      font-size:11px; font-weight:700; color:#7eeeff; margin-top:3px;
+      letter-spacing:.6px; text-transform:uppercase;
+    }
+
+    .title { font-size:20px; font-weight:800; color:#fff; line-height:1.25; }
+    .sub { font-size:13.5px; color:rgba(255,255,255,.74); line-height:1.5; max-width:360px; }
+
+    .steps {
+      width:100%; display:flex; flex-direction:column; gap:8px; text-align:left;
+      background:rgba(6,9,19,.62); padding:12px 14px; border-radius:14px;
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .step {
+      display:flex; align-items:center; gap:9px;
+      font-size:12.5px; color:rgba(255,255,255,.45); font-weight:600;
+      transition:color .25s ease;
+    }
+    .step.active { color:#00e5ff; }
+    .step.done { color:#4ade80; }
+    .stepDot {
+      width:18px; height:18px; border-radius:50%; flex-shrink:0;
+      display:grid; place-items:center; font-size:11px; font-weight:800;
+      background:rgba(255,255,255,.08); color:rgba(255,255,255,.6);
+    }
+    .step.active .stepDot { background:rgba(0,229,255,.2); color:#00e5ff; }
+    .step.done .stepDot { background:rgba(74,222,128,.2); color:#4ade80; }
+
+    .actions { width:100%; display:flex; flex-direction:column; gap:11px; }
     .btn {
-      display:flex; align-items:center; justify-content:center; gap:8px;
-      padding:15px 18px; border-radius:16px; font-size:15.5px; font-weight:800;
-      cursor:pointer; transition:transform .12s ease, box-shadow .18s ease;
-      text-decoration:none; color:#fff; border:0;
+      width:100%; display:flex; align-items:center; justify-content:center; gap:8px;
+      padding:15px 18px; border-radius:15px; font-size:15.5px; font-weight:800;
+      text-decoration:none; border:0; cursor:pointer;
+      transition:transform .12s ease, opacity .2s ease, box-shadow .2s ease;
     }
-    .btnPlay { background:linear-gradient(135deg,#0084ff,#00c8ff); box-shadow:0 16px 34px rgba(0,132,255,.45); }
-    .btnPlay:hover { transform:translateY(-2px); }
-    .btnInstall { color:#cfe6ff; background:rgba(255,255,255,.06); border:1px solid rgba(0,150,255,.35); }
-    .btnInstall:hover { background:rgba(0,150,255,.14); }
-    .btnDirect {
-      display:none;
-      color:#7eeeff; background:rgba(0,229,255,.08);
-      border:1px solid rgba(0,229,255,.38); font-size:14px; padding:13px 16px;
+    .btnPrimary {
+      background:linear-gradient(135deg,#0084ff,#00e5ff);
+      color:#03101d;
+      box-shadow:0 16px 34px rgba(0,150,255,.4);
     }
-    .btnDirect.show { display:flex; }
+    .btnPrimary:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; }
+    .btnPrimary:not(:disabled):hover { transform:translateY(-2px); }
+    .btnInstall {
+      color:#dbeafe; background:rgba(255,255,255,.06);
+      border:1px solid rgba(0,160,255,.35);
+    }
+    .btnInstall:hover { background:rgba(0,160,255,.14); }
 
-    .hint { font-size:13px; line-height:1.55; color:rgba(255,255,255,.65); text-align:center; max-width:440px; }
-    .hint strong { color:#7ee8a9; font-weight:800; }
-    .foot { font-size:13px; color:rgba(255,255,255,.75); word-break:break-all; text-align:center; }
-    .footSmall { font-size:11px; color:rgba(255,255,255,.4); text-align:center; }
+    .trustRow {
+      display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:100%;
+    }
+    .trustItem {
+      padding:9px 6px; border-radius:12px;
+      background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07);
+      font-size:11px; font-weight:700; color:#cbd5e1;
+    }
+    .trustItem b { display:block; font-size:12px; color:#00e5ff; margin-bottom:2px; }
+
+    .note {
+      font-size:12.5px; line-height:1.5; color:rgba(255,255,255,.65);
+      text-align:center; padding:0 8px;
+    }
+    .note strong { color:#7ee8a9; }
+    .footSmall { font-size:11px; color:rgba(255,255,255,.38); text-align:center; }
     .footSmall a { color:#4db4ff; }
   </style>
 </head>
 <body>
   <nav class="nav">
-    <span class="navDot"></span>
-    <span class="navTitle">T-Shortner <b>Link Hub</b></span>
+    <div class="navLeft">
+      <span class="navDot"></span>
+      <span class="navTitle">T-Shortner <b>T-Player</b></span>
+    </div>
+    <span class="navPill">VERIFIED GATEWAY</span>
   </nav>
 
   <div class="content">
-    <button class="heroBox" id="heroBox" type="button" aria-label="Open Original Link in T-Player">
-      <span class="badge">T-Player App</span>
-      <span class="playIcon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M10.59 13.41c.41.39.41 1.03 0 1.42-.39.39-1.03.39-1.42 0a5 5 0 0 1 0-7.07l3.54-3.54a5 5 0 0 1 7.07 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.98 2.98 0 0 0-4.24-4.24l-3.53 3.53a2.98 2.98 0 0 0 0 4.24zm2.82-4.24c.39-.39 1.03-.39 1.42 0a5 5 0 0 1 0 7.07l-3.54 3.54a5 5 0 0 1-7.07-7.07l1.49-1.49c-.01.82.12 1.64.4 2.42l-.47.48a2.98 2.98 0 0 0 4.24 4.24l3.53-3.53a2.98 2.98 0 0 0 0-4.24z"/></svg>
-      </span>
-      <span class="heroLabel">Open Original Link in App</span>
-    </button>
-
-    <div class="actions">
-      <button class="btn btnPlay" id="openAppBtn" type="button">🚀 Open in T-Player</button>
-      <a class="btn btnInstall" id="installBtn" target="_blank" rel="noopener noreferrer">⬇ Get Install</a>
-      <a class="btn btnDirect" id="directBtn" target="_blank" rel="noopener noreferrer">🔗 Direct Open Original Link</a>
+    <div class="wvBanner" id="wvBanner">
+      <span>In-app browser me open nahi ho raha? Chrome me kholein:</span>
+      <a class="wvBtn" id="chromeBtn">Open Chrome</a>
     </div>
 
-    <p class="hint">
-      Original link aur creator ki sabhi links <strong>T-Player app</strong> me khulti hain.
-      Install nahi hai toh pehle <strong>Get Install</strong> dabao.
+    <div class="card">
+      <div class="badgeRow">
+        <span class="badge">APP ONLY ACCESS</span>
+        <span class="badgeGreen">✓ SECURE LINK</span>
+      </div>
+
+      <div class="creatorBox" id="creatorBox">
+        <div class="creatorLeft">
+          <div class="creatorAvatar" id="creatorInit">T</div>
+          <div>
+            <div class="creatorName" id="creatorNameEl">Creator</div>
+            <div class="creatorSub" id="creatorSubEl">Verified T-Player Profile</div>
+          </div>
+        </div>
+        <span class="creatorPill" id="creatorCountEl">Videos Ready</span>
+      </div>
+
+      <div class="ringWrap" aria-live="polite">
+        <svg class="ringSvg" viewBox="0 0 126 126">
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0084ff"/>
+              <stop offset="100%" stop-color="#00e5ff"/>
+            </linearGradient>
+          </defs>
+          <circle class="ringBg" cx="63" cy="63" r="54"></circle>
+          <circle class="ringFg" id="ringFg" cx="63" cy="63" r="54"></circle>
+        </svg>
+        <div class="ringCenter">
+          <span class="ringNum" id="secEl">5</span>
+          <span class="ringSub" id="secSub">SEC</span>
+        </div>
+      </div>
+
+      <h1 class="title" id="titleEl">Preparing Link in T-Player…</h1>
+      <p class="sub" id="subEl">
+        Original link aur creator ke sabhi videos sirf <strong>T-Player App</strong> me khulte hain.
+      </p>
+
+      <div class="steps">
+        <div class="step done" id="st1"><span class="stepDot">✓</span><span>Link request verified</span></div>
+        <div class="step active" id="st2"><span class="stepDot">2</span><span id="st2Txt">Preparing creator links &amp; profile…</span></div>
+        <div class="step" id="st3"><span class="stepDot">3</span><span id="st3Txt">Opening T-Player App</span></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btnPrimary" id="openBtn" type="button" disabled>
+          ⏳ Please wait 5s…
+        </button>
+        <a class="btn btnInstall" id="installBtn" target="_blank" rel="noopener noreferrer">
+          ⬇ Install T-Player App (Play Store)
+        </a>
+      </div>
+
+      <div class="trustRow">
+        <div class="trustItem"><b>Fast</b>No Buffering</div>
+        <div class="trustItem"><b>Safe</b>Direct App Link</div>
+        <div class="trustItem"><b>HD</b>In-App Player</div>
+      </div>
+    </div>
+
+    <p class="note">
+      App install nahi hai? Upar <strong>Install T-Player App</strong> dabakar install karein — open hote hi aapki link khul jayegi.
     </p>
-    <p class="foot">Link ID: <b id="idEl">—</b></p>
     <p class="footSmall">© 2026 TShortner · <a href="https://tshortner.in">tshortner.in</a></p>
   </div>
 
@@ -151,9 +286,13 @@
       var segs = location.pathname.split('/').filter(Boolean);
       var id = segs.length ? decodeURIComponent(segs[segs.length - 1]) : '';
       if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) id = '';
-      var idEl = document.getElementById('idEl');
-      if (idEl) idEl.textContent = id || '—';
-      if (!id) return;
+      if (!id) {
+        document.getElementById('titleEl').textContent = 'Invalid Link';
+        document.getElementById('subEl').textContent = 'Ye link valid nahi hai.';
+        document.getElementById('secEl').textContent = '!';
+        document.getElementById('secSub').textContent = 'ERROR';
+        return;
+      }
 
       var encId = encodeURIComponent(id);
       var schemeUrl = 'tshortner://link/' + encId;
@@ -163,32 +302,149 @@
         '#Intent;scheme=tshortner;package=in.tshortner.t_player;S.browser_fallback_url=' +
         encodeURIComponent(storeUrl) + ';end';
 
-      var isAndroid = /android/i.test(navigator.userAgent || '');
+      var ua = navigator.userAgent || '';
+      var isAndroid = /android/i.test(ua);
+      var isInAppBrowser = /Telegram|Instagram|FBAN|FBAV|MicroMessenger|Line\/|Twitter|; wv\)/i.test(ua);
 
-      function openInApp() {
-        location.href = isAndroid ? intentUrl : schemeUrl;
+      if (isAndroid && isInAppBrowser) {
+        var wvBanner = document.getElementById('wvBanner');
+        var chromeBtn = document.getElementById('chromeBtn');
+        var cleanPath = location.host + location.pathname + location.search;
+        chromeBtn.href = 'intent://' + cleanPath + '#Intent;scheme=https;package=com.android.chrome;end';
+        wvBanner.classList.add('show');
       }
 
-      document.getElementById('heroBox').onclick = openInApp;
-      document.getElementById('openAppBtn').onclick = openInApp;
-      document.getElementById('installBtn').href = storeUrl;
+      var API_BASES = ['https://api.tshortner.in/api', 'https://api1.tshortner.in/api'];
 
-      // Auto-launch T-Player silently via custom scheme on Android page open
-      if (isAndroid) {
-        location.href = schemeUrl;
-      }
-
-      // Fallback direct link fetch
-      fetch('https://api.tshortner.in/api/link-details?id=' + encId + '&limit=1')
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) {
-          if (j && j.originalUrl) {
-            var directEl = document.getElementById('directBtn');
-            directEl.href = j.originalUrl;
-            directEl.classList.add('show');
+      function postTrackWithFailover(idx, payload) {
+        if (idx >= API_BASES.length) return;
+        var url = API_BASES[idx] + '/link-track';
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: payload,
+          keepalive: true
+        }).then(function (r) {
+          if (!r || !r.ok) throw new Error('status');
+        }).catch(function () {
+          if (idx + 1 < API_BASES.length) {
+            postTrackWithFailover(idx + 1, payload);
+          } else if (navigator.sendBeacon) {
+            navigator.sendBeacon(API_BASES[0] + '/link-track', new Blob([payload], { type: 'text/plain' }));
           }
-        })
-        .catch(function () {});
+        });
+      }
+
+      function sendTrack(ev) {
+        try {
+          postTrackWithFailover(0, JSON.stringify({ id: id, event: ev }));
+        } catch (e) {}
+      }
+
+      function loadCreatorPreview(idx) {
+        if (idx >= API_BASES.length) return;
+        fetch(API_BASES[idx] + '/link-details?id=' + encId + '&limit=1', { cache: 'no-store' })
+          .then(function (r) {
+            if (!r || !r.ok) throw new Error('bad');
+            return r.json();
+          })
+          .then(function (d) {
+            if (!d || !d.ok || !d.found) return;
+            var cname = String(d.creatorName || '').trim() || ('User ' + (d.userNumber || 1));
+            var tot = Number(d.totalLinks || 0) || 0;
+            var subs = Number(d.subscriberCount || 0) || 0;
+            document.getElementById('creatorInit').textContent = cname.charAt(0).toUpperCase() || 'T';
+            document.getElementById('creatorNameEl').textContent = cname;
+            document.getElementById('creatorSubEl').textContent =
+              (subs > 0 ? subs + ' subscribers · ' : '') + 'All creator links inside T-Player';
+            document.getElementById('creatorCountEl').textContent =
+              tot > 0 ? (tot + ' Videos') : 'Verified';
+            document.getElementById('creatorBox').classList.add('show');
+          })
+          .catch(function () {
+            if (idx + 1 < API_BASES.length) loadCreatorPreview(idx + 1);
+          });
+      }
+
+      sendTrack('web_view');
+      loadCreatorPreview(0);
+
+      var openBtn = document.getElementById('openBtn');
+      var installBtn = document.getElementById('installBtn');
+      var secEl = document.getElementById('secEl');
+      var secSub = document.getElementById('secSub');
+      var titleEl = document.getElementById('titleEl');
+      var ringFg = document.getElementById('ringFg');
+      var st2 = document.getElementById('st2');
+      var st3 = document.getElementById('st3');
+      var st3Txt = document.getElementById('st3Txt');
+
+      installBtn.href = storeUrl;
+      installBtn.addEventListener('click', function () {
+        sendTrack('web_install');
+      });
+
+      var appOpenedConfirmed = false;
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && !appOpenedConfirmed && Date.now() >= deadline - 800) {
+          appOpenedConfirmed = true;
+          st3.className = 'step done';
+          st3.querySelector('.stepDot').textContent = '✓';
+          st3Txt.textContent = 'Opened in T-Player App';
+        }
+      });
+
+      function launchApp(viaAuto) {
+        sendTrack('web_open_app');
+        if (isAndroid) {
+          location.href = (viaAuto && isInAppBrowser) ? schemeUrl : intentUrl;
+        } else {
+          location.href = schemeUrl;
+        }
+      }
+
+      openBtn.addEventListener('click', function () {
+        if (openBtn.disabled) return;
+        launchApp(false);
+      });
+
+      var TOTAL_MS = 5000;
+      var CIRC = 339.292;
+      var start = Date.now();
+      var deadline = start + TOTAL_MS;
+      var launchedOnce = false;
+
+      function tick() {
+        var now = Date.now();
+        var leftMs = Math.max(0, deadline - now);
+        var rem = Math.ceil(leftMs / 1000);
+        var frac = Math.min(1, Math.max(0, (TOTAL_MS - leftMs) / TOTAL_MS));
+        ringFg.style.strokeDashoffset = String(CIRC * (1 - frac));
+
+        if (leftMs > 0) {
+          secEl.textContent = String(rem);
+          openBtn.textContent = '⏳ Please wait ' + rem + 's…';
+        } else {
+          secEl.textContent = '✓';
+          secSub.textContent = 'READY';
+          st2.className = 'step done';
+          st2.querySelector('.stepDot').textContent = '✓';
+          st3.className = 'step active';
+          titleEl.textContent = 'Link Ready in T-Player!';
+          openBtn.disabled = false;
+          openBtn.textContent = '🚀 Open in T-Player App';
+          if (!launchedOnce) {
+            launchedOnce = true;
+            if (isAndroid) {
+              launchApp(true);
+            }
+          }
+          clearInterval(iv);
+        }
+      }
+
+      tick();
+      var iv = setInterval(tick, 200);
     })();
   </script>
 </body>

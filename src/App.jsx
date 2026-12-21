@@ -60,6 +60,9 @@ function App() {
         <Route path="/link/:id" element={
           <LazyPage><LinkRedirect /></LazyPage>
         } />
+        <Route path="/site/:id" element={
+          <LazyPage><LinkRedirect /></LazyPage>
+        } />
         <Route path="/video/:id" element={
           <LazyPage><VideoPlayer /></LazyPage>
         } />

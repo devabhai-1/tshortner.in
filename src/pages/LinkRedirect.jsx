@@ -2,55 +2,109 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import styles from './VideoPlayer.module.css';
 
-const API_BASE = 'https://api.tshortner.in/api';
+const API_BASES = [
+  'https://api.tshortner.in/api',
+  'https://api1.tshortner.in/api',
+];
 
 function isValidId(id) {
   return /^[a-zA-Z0-9_-]{1,128}$/.test(String(id || '').trim());
 }
 
-// Play Store — install ke baad referrer se direct /link/<id> khulega
 const PLAY_STORE_URL = (id) =>
   `https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_l_${encodeURIComponent(id)}`;
+
+function postTrack(idx, payload) {
+  if (idx >= API_BASES.length) return;
+  fetch(`${API_BASES[idx]}/link-track`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: payload,
+    keepalive: true,
+  })
+    .then((r) => {
+      if (!r || !r.ok) throw new Error('status');
+    })
+    .catch(() => {
+      if (idx + 1 < API_BASES.length) {
+        postTrack(idx + 1, payload);
+      } else if (navigator.sendBeacon) {
+        navigator.sendBeacon(`${API_BASES[0]}/link-track`, new Blob([payload], { type: 'text/plain' }));
+      }
+    });
+}
+
+function sendTrack(id, event) {
+  try {
+    postTrack(0, JSON.stringify({ id, event }));
+  } catch { /* ignore */ }
+}
 
 export default function LinkRedirect() {
   const { id } = useParams();
   const validId = isValidId(id) ? String(id).trim() : '';
+  const [secondsLeft, setSecondsLeft] = useState(5);
+  const [creator, setCreator] = useState(null);
 
-  const [details, setDetails] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const isAndroid = /android/i.test(navigator.userAgent || '');
-
-  // Android: turant T-Player app ke /link/<id> screen par handoff karo
-  useEffect(() => {
-    if (!isAndroid || !validId) return undefined;
-    window.location.href = `tshortner://link/${encodeURIComponent(validId)}`;
-    return undefined;
-  }, [isAndroid, validId]);
+  const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+  const isAndroid = /android/i.test(ua);
+  const isInAppBrowser = /Telegram|Instagram|FBAN|FBAV|MicroMessenger|Line\/|Twitter|; wv\)/i.test(ua);
 
   useEffect(() => {
-    if (!validId) {
-      setLoading(false);
-      return undefined;
-    }
+    if (!validId) return undefined;
+    sendTrack(validId, 'web_view');
+
     let cancelled = false;
-    fetch(`${API_BASE}/link-details?id=${encodeURIComponent(validId)}&limit=1`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (!cancelled && j && typeof j === 'object') {
-          setDetails(j);
+    const loadCreator = (idx) => {
+      if (idx >= API_BASES.length || cancelled) return;
+      fetch(`${API_BASES[idx]}/link-details?id=${encodeURIComponent(validId)}&limit=1`, { cache: 'no-store' })
+        .then((r) => {
+          if (!r || !r.ok) throw new Error('bad');
+          return r.json();
+        })
+        .then((d) => {
+          if (!cancelled && d?.ok && d?.found) {
+            setCreator({
+              name: String(d.creatorName || '').trim() || `User ${d.userNumber || 1}`,
+              totalLinks: Number(d.totalLinks || 0) || 0,
+              subscriberCount: Number(d.subscriberCount || 0) || 0,
+            });
+          }
+        })
+        .catch(() => loadCreator(idx + 1));
+    };
+    loadCreator(0);
+
+    const deadline = Date.now() + 5000;
+    let launched = false;
+    const timer = setInterval(() => {
+      const leftMs = Math.max(0, deadline - Date.now());
+      const rem = Math.ceil(leftMs / 1000);
+      setSecondsLeft(rem);
+      if (leftMs <= 0) {
+        clearInterval(timer);
+        if (!launched) {
+          launched = true;
+          if (isAndroid) {
+            sendTrack(validId, 'web_open_app');
+            const enc = encodeURIComponent(validId);
+            window.location.href = isInAppBrowser
+              ? `tshortner://link/${enc}`
+              : `intent://link/${enc}#Intent;scheme=tshortner;package=in.tshortner.t_player;S.browser_fallback_url=${encodeURIComponent(PLAY_STORE_URL(validId))};end`;
+          }
         }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      }
+    }, 200);
+
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
-  }, [validId]);
+  }, [isAndroid, isInAppBrowser, validId]);
 
   const openInApp = () => {
+    if (!validId || secondsLeft > 0) return;
+    sendTrack(validId, 'web_open_app');
     const enc = encodeURIComponent(validId);
     if (isAndroid) {
       window.location.href =
@@ -72,83 +126,68 @@ export default function LinkRedirect() {
     );
   }
 
-  const originalUrl = details?.originalUrl || '';
-
   return (
     <div className={styles.wrap}>
       <nav className={styles.nav}>
         <span className={styles.navDot} aria-hidden />
-        <span className={styles.navTitle}>T-Shortner <b>Link Hub</b></span>
+        <span className={styles.navTitle}>T-Shortner <b>T-Player</b></span>
       </nav>
 
       <div className={styles.content}>
-        <button
-          type="button"
-          className={styles.playerBox}
-          onClick={openInApp}
-          aria-label="Open Link in T-Player"
-        >
-          <span className={styles.playerBadge}>T-Player App</span>
+        {isAndroid && isInAppBrowser && (
+          <a
+            href={`intent://${window.location.host}${window.location.pathname}${window.location.search}#Intent;scheme=https;package=com.android.chrome;end`}
+            className={styles.actionInstall}
+            style={{ textAlign: 'center', marginBottom: 4 }}
+          >
+            In-app browser me dikkat aaye to Open in Chrome tap karein
+          </a>
+        )}
+
+        {creator && (
+          <div style={{ width: '100%', padding: '10px 14px', borderRadius: 12, background: 'rgba(0,132,255,0.12)', border: '1px solid rgba(0,229,255,0.28)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontWeight: 700, fontSize: 13 }}>{creator.name}</span>
+            <span style={{ fontSize: 12, color: '#7eeeff' }}>
+              {creator.totalLinks > 0 ? `${creator.totalLinks} Videos` : 'Verified'}
+            </span>
+          </div>
+        )}
+
+        <div className={styles.playerBox} style={{ cursor: secondsLeft === 0 ? 'pointer' : 'default' }} onClick={openInApp}>
+          <span className={styles.playerBadge}>APP ONLY ACCESS</span>
           <span className={styles.playIcon} aria-hidden>
-            <svg viewBox="0 0 24 24" width="28" height="28">
-              <path
-                d="M10.59 13.41c.41.39.41 1.03 0 1.42-.39.39-1.03.39-1.42 0a5.003 5.003 0 0 1 0-7.07l3.54-3.54a5.003 5.003 0 0 1 7.07 0 5.003 5.003 0 0 1 0 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.982 2.982 0 0 0 0-4.24 2.982 2.982 0 0 0-4.24 0l-3.53 3.53a2.982 2.982 0 0 0 0 4.24zm2.82-4.24c.39-.39 1.03-.39 1.42 0a5.003 5.003 0 0 1 0 7.07l-3.54 3.54a5.003 5.003 0 0 1-7.07 0 5.003 5.003 0 0 1 0-7.07l1.49-1.49c-.01.82.12 1.64.4 2.42l-.47.48a2.982 2.982 0 0 0 0 4.24 2.982 2.982 0 0 0 4.24 0l3.53-3.53a2.982 2.982 0 0 0 0-4.24.973.973 0 0 1 0-1.42z"
-                fill="currentColor"
-              />
-            </svg>
+            <strong style={{ fontSize: 28 }}>{secondsLeft > 0 ? secondsLeft : '✓'}</strong>
           </span>
-          <span className={styles.playerLabel}>Open Original Link in App</span>
-        </button>
+          <span className={styles.playerLabel}>
+            {secondsLeft > 0
+              ? `Preparing in ${secondsLeft}s…`
+              : 'Ready! Open in T-Player App'}
+          </span>
+        </div>
 
         <div className={styles.actions}>
-          <button type="button" className={styles.actionPlay} onClick={openInApp}>
-            🚀 Open in T-Player
+          <button
+            type="button"
+            className={styles.actionPlay}
+            onClick={openInApp}
+            disabled={secondsLeft > 0}
+            style={{ opacity: secondsLeft > 0 ? 0.55 : 1 }}
+          >
+            {secondsLeft > 0 ? `⏳ Please wait ${secondsLeft}s…` : '🚀 Open in T-Player App'}
           </button>
           <a
             className={styles.actionInstall}
             href={PLAY_STORE_URL(validId)}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => sendTrack(validId, 'web_install')}
           >
-            ⬇ Get Install
+            ⬇ Install T-Player App (Play Store)
           </a>
         </div>
 
-        {originalUrl ? (
-          <a
-            href={originalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              width: '100%',
-              maxWidth: '440px',
-              textAlign: 'center',
-              padding: '12px 16px',
-              borderRadius: '14px',
-              border: '1px solid rgba(0, 229, 255, 0.35)',
-              background: 'rgba(0, 229, 255, 0.08)',
-              color: '#7eeeff',
-              fontSize: '13.5px',
-              fontWeight: 700,
-              textDecoration: 'none',
-            }}
-          >
-            🔗 Direct Open Original Link
-          </a>
-        ) : loading ? (
-          <p className={styles.hint}>Original link load ho raha hai…</p>
-        ) : null}
-
-        <p className={styles.hint}>
-          Original link aur creator ke sabhi links <strong>T-Player app</strong> me khulte hain.
-          Install nahi hai toh pehle <strong>Get Install</strong> dabao.
-        </p>
-
-        <p className={styles.foot}>
-          Link ID: <strong>{validId}</strong>
-        </p>
-        <p className={styles.footSmall}>
-          © 2026 TShortner · tshortner.in
+        <p className={styles.note}>
+          Original link aur creator ke sabhi videos sirf <strong>T-Player App</strong> me open honge.
         </p>
       </div>
     </div>

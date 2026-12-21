@@ -5,8 +5,9 @@
     { "source": "/player/contact", "destination": "/index.html" },
     { "source": "/video/([^/]+)", "destination": "/video-launch.html" },
     { "source": "/link/([^/]+)", "destination": "/link-launch.html" },
+    { "source": "/site/([^/]+)", "destination": "/link-launch.html" },
     {
-      "source": "/((?!manifest\\.json|sw\\.js|favicon|icon-|apple-touch-icon|og-image|browserconfig|site\\.webmanifest|player/|video/|link/).*)",
+      "source": "/((?!manifest\\.json|sw\\.js|favicon|icon-|apple-touch-icon|og-image|browserconfig|site\\.webmanifest|player/|video/|link/|site/).*)",
       "destination": "/index.html"
     }
   ],
@@ -21,6 +22,14 @@
     },
     {
       "source": "/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+    },
+    {
+      "source": "/link-launch.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+    },
+    {
+      "source": "/video-launch.html",
       "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
     },
     {
