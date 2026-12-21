@@ -149,6 +149,9 @@ function Dashboard() {
   const [topCountries, setTopCountries] = useState([]);
   const [countriesLoading, setCountriesLoading] = useState(false);
   const [welcomeBonus, setWelcomeBonus] = useState(0);
+  const [showWelcomeBonusBanner, setShowWelcomeBonusBanner] = useState(false);
+  const [monetizationPaused, setMonetizationPaused] = useState(false);
+  const [pausedPopupDismissed, setPausedPopupDismissed] = useState(false);
   const [filterClicks, setFilterClicks] = useState({
     total: 0,
     daily: 0,
@@ -246,7 +249,21 @@ function Dashboard() {
           overallCPM: dash.overallCPM || 0,
           withdrawnAmount: dash.withdrawnAmount || wallet.totalWithdrawn || 0
         });
-        setWelcomeBonus(Number(profile.welcomeBonus) || 0);
+        const wbVal = Number(profile.welcomeBonus) || 0;
+        setWelcomeBonus(wbVal);
+        const createdMs = Number(profile.createdAt) || 0;
+        const lastLoginMs = Number(profile.lastLogin) || 0;
+        const hasExistingAccount =
+          !createdMs ||
+          (Date.now() - createdMs) > 60 * 60 * 1000 ||
+          (lastLoginMs > createdMs && (lastLoginMs - createdMs) > 5 * 60 * 1000) ||
+          profile.welcomeBonusSeen === true ||
+          (Number(dash.totalEarning) || 0) > wbVal;
+        let dismissedWb = false;
+        try {
+          dismissedWb = localStorage.getItem('ts_wb_seen_' + emailKey) === '1';
+        } catch { /* ignore */ }
+        setShowWelcomeBonusBanner(wbVal > 0 && !hasExistingAccount && !dismissedWb);
 
         // Process daily data (EXACT same as HTML)
         const entries = Object.entries(dailyMap);
@@ -408,6 +425,71 @@ function Dashboard() {
     };
   }, [user, countryRange]);
 
+  // Listen to /x/ Route Control mode for current user — if 'original', show Monetization Paused popup
+  useEffect(() => {
+    if (!user?.email) {
+      setMonetizationPaused(false);
+      return undefined;
+    }
+    const emailKey = emailToKey(user.email);
+    let mailMode = null;
+    let defaultMode = 'short';
+
+    const syncPaused = () => {
+      const effective = String(mailMode || defaultMode || 'short').trim().toLowerCase();
+      const paused = effective === 'original';
+      setMonetizationPaused((prev) => {
+        if (!prev && paused) {
+          setPausedPopupDismissed(false);
+        }
+        return paused;
+      });
+    };
+
+    const unsubMail = onValue(
+      ref(db, `xRouteConfig/mails/${emailKey}`),
+      (snap) => {
+        const val = snap.val();
+        mailMode = val && val.mode ? String(val.mode).trim().toLowerCase() : null;
+        syncPaused();
+      },
+      () => {
+        mailMode = null;
+        syncPaused();
+      },
+    );
+
+    const unsubDef = onValue(
+      ref(db, 'xRouteConfig/defaultMode'),
+      (snap) => {
+        const val = snap.val();
+        defaultMode = val ? String(val).trim().toLowerCase() : 'short';
+        syncPaused();
+      },
+      () => {
+        defaultMode = 'short';
+        syncPaused();
+      },
+    );
+
+    return () => {
+      unsubMail();
+      unsubDef();
+    };
+  }, [user?.email]);
+
+  const dismissWelcomeBanner = useCallback(async () => {
+    setShowWelcomeBonusBanner(false);
+    if (!user?.email) return;
+    const emailKey = emailToKey(user.email);
+    try {
+      localStorage.setItem('ts_wb_seen_' + emailKey, '1');
+    } catch { /* ignore */ }
+    try {
+      await update(ref(db, `users/${emailKey}/profile`), { welcomeBonusSeen: true });
+    } catch { /* ignore */ }
+  }, [user?.email]);
+
   const needsTelegram = profileChecked && !telegramUsername;
 
 
@@ -547,6 +629,8 @@ function Dashboard() {
         needsTelegram={needsTelegram}
         telegramUsername={telegramUsername}
         onSaveTelegram={handleSaveTelegram}
+        showMonetizationPaused={monetizationPaused && !pausedPopupDismissed}
+        onDismissMonetizationPaused={() => setPausedPopupDismissed(true)}
       />
       <Layout activeNav="dashboard">
         <div className={`${styles.mainInner} pageEnter${needsTelegram ? ` ${styles.mainBlocked}` : ''}`}>
@@ -557,6 +641,23 @@ function Dashboard() {
             <p>Live stats, routing, aur earning — ek clean view.</p>
           </div>
         </div>
+
+        {monetizationPaused && (
+          <aside className={styles.pausedNotice} role="alert">
+            <div className={styles.pausedNoticeHead}>
+              <span aria-hidden>⚠️</span>
+              <strong>Monetization Paused</strong>
+            </div>
+            <p>
+              तुम्हारा monetization pause हुआ है। अभी traffic direct original link पर भेजा जा रहा है।
+              अधिक जानकारी के लिए Telegram पर{' '}
+              <a href="https://t.me/tshortner_team" target="_blank" rel="noopener noreferrer">
+                @tshortner_team
+              </a>{' '}
+              से connect करें।
+            </p>
+          </aside>
+        )}
 
         <aside className={styles.siteNotice} role="status">
           <div className={styles.siteNoticeHead}>
@@ -569,15 +670,24 @@ function Dashboard() {
           </p>
         </aside>
 
-        {welcomeBonus > 0 && (
+        {showWelcomeBonusBanner && welcomeBonus > 0 && (
           <div className={styles.welcomeBanner}>
             <div className={styles.welcomeBannerCoin}>
               <span>${welcomeBonus}</span>
             </div>
-            <div>
+            <div style={{ flex: 1 }}>
               <strong>Aapka Welcome Bonus credit ho gaya! 🎉</strong>
               <p>$ {formatMoney(welcomeBonus)} free me aapke wallet me add kar diya gaya hai. Short links share karke aur earning badhao.</p>
             </div>
+            <button
+              type="button"
+              className={styles.welcomeCloseBtn}
+              onClick={dismissWelcomeBanner}
+              aria-label="Close bonus notice"
+              title="Close"
+            >
+              ✕
+            </button>
           </div>
         )}
 

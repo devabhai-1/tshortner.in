@@ -8,7 +8,7 @@ import {
   GoogleAuthProvider,
   signInWithPopup
 } from 'firebase/auth';
-import { ref, get } from 'firebase/database';
+import { ref, get, onValue } from 'firebase/database';
 import { auth, db } from '../firebase/config';
 import { emailToKey, ensureUserNode, createUserNode, attachReferralCode } from '../firebase/utils';
 
@@ -22,14 +22,37 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
+  const [banInfo, setBanInfo] = useState(null);
+
+  const markAccountBrowserFlag = () => {
+    try {
+      localStorage.setItem('ts_has_account', '1');
+      localStorage.setItem('ts_wlcm', '1');
+      sessionStorage.setItem('ts_wlcm', '1');
+    } catch { /* ignore */ }
+  };
 
   useEffect(() => {
+    let unsubBan = null;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (unsubBan) {
+        unsubBan();
+        unsubBan = null;
+      }
       setUser(currentUser);
       
       if (currentUser) {
+        markAccountBrowserFlag();
         // Get user name from Firebase DB
         const emailKey = emailToKey(currentUser.email);
+        unsubBan = onValue(
+          ref(db, 'xRouteConfig/banned/' + emailKey),
+          (banSnap) => {
+            const val = banSnap.val();
+            setBanInfo(val && val.banned !== false ? val : null);
+          },
+          () => setBanInfo(null),
+        );
         try {
           const userRef = ref(db, "users/" + emailKey + "/profile");
           const snap = await get(userRef);
@@ -44,12 +67,16 @@ export function AuthProvider({ children }) {
         }
       } else {
         setUserName('');
+        setBanInfo(null);
       }
       
       setLoading(false);
     });
 
-    return unsubscribe;
+    return () => {
+      if (unsubBan) unsubBan();
+      unsubscribe();
+    };
   }, []);
 
   const login = async (email, password) => {
@@ -105,6 +132,7 @@ export function AuthProvider({ children }) {
     user,
     userName,
     loading,
+    banInfo,
     login,
     signup,
     googleLogin,

@@ -177,6 +177,63 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.welcomeCloseBtn {
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: var(--text-soft);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.82rem;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.welcomeCloseBtn:hover {
+  background: rgba(148, 163, 184, 0.15);
+  color: var(--text-main);
+}
+
+.pausedNotice {
+  margin-bottom: 1.15rem;
+  padding: 0.95rem 1.15rem;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid rgba(245, 158, 11, 0.55);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(239, 68, 68, 0.1));
+}
+
+.pausedNoticeHead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  color: #fbbf24;
+  font-size: 0.95rem;
+}
+
+[data-theme='light'] .pausedNoticeHead {
+  color: #b45309;
+}
+
+.pausedNotice p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--text-main);
+}
+
+.pausedNotice a {
+  color: #fbbf24;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+[data-theme='light'] .pausedNotice a {
+  color: #b45309;
+}
+
 [data-theme='light'] .siteNotice a {
   color: #0052d4;
 }

@@ -129,18 +129,28 @@ function WelcomeOverlay({ onClose }) {
 }
 
 function Home() {
-  const { user, googleLogin } = useAuth();
+  const { user, loading: authLoading, googleLogin } = useAuth();
   const navigate = useNavigate();
   const [msg, setMsg] = useState('');
   const [msgType, setMsgType] = useState('success');
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showWelcome, setShowWelcome] = useState(() => {
-    try { return sessionStorage.getItem('ts_wlcm') !== '1'; } catch { return true; }
+    try {
+      if (localStorage.getItem('ts_has_account') === '1') return false;
+      if (localStorage.getItem('ts_wlcm') === '1') return false;
+      if (sessionStorage.getItem('ts_wlcm') === '1') return false;
+      return true;
+    } catch {
+      return true;
+    }
   });
 
   const closeWelcome = () => {
     setShowWelcome(false);
-    try { sessionStorage.setItem('ts_wlcm', '1'); } catch {}
+    try {
+      sessionStorage.setItem('ts_wlcm', '1');
+      localStorage.setItem('ts_wlcm', '1');
+    } catch {}
   };
 
   const users = useCountUp(52400);
@@ -177,7 +187,7 @@ function Home() {
 
   return (
     <div className={styles.page}>
-      {showWelcome && <WelcomeOverlay onClose={closeWelcome} />}
+      {!authLoading && !user && showWelcome && <WelcomeOverlay onClose={closeWelcome} />}
 
       {/* Simple professional background */}
       <div className={styles.bgGlow} aria-hidden />
