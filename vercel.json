@@ -4,8 +4,9 @@
     { "source": "/player/terms", "destination": "/index.html" },
     { "source": "/player/contact", "destination": "/index.html" },
     { "source": "/video/([^/]+)", "destination": "/video-launch.html" },
+    { "source": "/link/([^/]+)", "destination": "/link-launch.html" },
     {
-      "source": "/((?!manifest\\.json|sw\\.js|favicon|icon-|apple-touch-icon|og-image|browserconfig|site\\.webmanifest|player/|video/).*)",
+      "source": "/((?!manifest\\.json|sw\\.js|favicon|icon-|apple-touch-icon|og-image|browserconfig|site\\.webmanifest|player/|video/|link/).*)",
       "destination": "/index.html"
     }
   ],

@@ -30,6 +30,7 @@ import PlayerPrivacy from './pages/PlayerPrivacy'
 import PlayerTerms from './pages/PlayerTerms'
 import PlayerContact from './pages/PlayerContact'
 import SDeepLink from './pages/SDeepLink'
+const LinkRedirect = lazy(() => import('./pages/LinkRedirect'))
 
 const LazyPage = ({ children }) => (
   <Suspense fallback={null}>{children}</Suspense>
@@ -56,6 +57,9 @@ function App() {
         {/* Deep-link routes: tshortner.in/s/<id> → /video/<id> (SDeepLink),
             VideoPlayer me Android par T-Player app handoff hota hai */}
         <Route path="/s/:id" element={<SDeepLink />} />
+        <Route path="/link/:id" element={
+          <LazyPage><LinkRedirect /></LazyPage>
+        } />
         <Route path="/video/:id" element={
           <LazyPage><VideoPlayer /></LazyPage>
         } />

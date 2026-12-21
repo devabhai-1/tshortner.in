@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>TShortner — Open Link in T-Player</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      min-height:100vh; min-height:100dvh;
+      display:flex; flex-direction:column;
+      background:
+        radial-gradient(900px 500px at 50% -12%, rgba(0,132,255,.34), transparent 60%),
+        radial-gradient(760px 460px at 92% 112%, rgba(0,188,212,.2), transparent 58%),
+        #070a16;
+      color:#fff;
+      font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+      -webkit-font-smoothing:antialiased;
+      padding-bottom:calc(24px + env(safe-area-inset-bottom));
+    }
+    .nav {
+      display:flex; align-items:center; gap:11px;
+      padding:15px 22px;
+      background:rgba(8,11,24,.82);
+      border-bottom:1px solid rgba(0,132,255,.22);
+      backdrop-filter:blur(12px);
+      position:sticky; top:0; z-index:10;
+      box-shadow:0 8px 30px rgba(0,0,0,.5);
+    }
+    .navDot {
+      width:13px; height:13px; border-radius:50%;
+      background:linear-gradient(135deg,#0084ff,#00e5ff);
+      box-shadow:0 0 16px rgba(0,180,255,.95),0 0 4px rgba(0,180,255,.9);
+    }
+    .navTitle { font-size:16px; font-weight:800; letter-spacing:.4px; }
+    .navTitle b {
+      background:linear-gradient(90deg,#4db4ff,#00e5ff);
+      -webkit-background-clip:text; background-clip:text; color:transparent; font-weight:900;
+    }
+
+    .content {
+      flex:1; display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      gap:22px; padding:32px 18px;
+      width:100%; max-width:520px; margin:0 auto;
+    }
+
+    .heroBox {
+      position:relative;
+      width:100%; max-width:440px;
+      aspect-ratio:16/9;
+      border:0; margin:0; padding:0;
+      font:inherit; color:inherit; cursor:pointer;
+      overflow:hidden; border-radius:26px;
+      background:
+        radial-gradient(130% 130% at 50% 0%, rgba(0,150,255,.3), transparent 62%),
+        linear-gradient(165deg,#182246 0%,#0a0f22 74%);
+      box-shadow:0 40px 90px rgba(0,100,255,.35), inset 0 0 80px rgba(0,150,255,.14);
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:14px; text-align:center;
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .heroBox::before {
+      content:''; position:absolute; inset:0; border-radius:26px; padding:1px;
+      background:conic-gradient(from 0deg, transparent 60%, rgba(0,180,255,.55), transparent 86%);
+      -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite:xor; mask-composite:exclude;
+      animation:spin 5s linear infinite; pointer-events:none;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .heroBox:hover { transform:translateY(-3px); box-shadow:0 50px 110px rgba(0,100,255,.45); }
+    .heroBox > * { position:relative; z-index:1; }
+
+    .badge {
+      font-size:11px; font-weight:800; letter-spacing:2.4px; text-transform:uppercase;
+      color:#00e5ff; border:1px solid rgba(0,200,240,.5); background:rgba(0,188,212,.14);
+      padding:6px 16px; border-radius:999px; box-shadow:0 0 18px rgba(0,200,240,.35);
+    }
+    .playIcon {
+      width:80px; height:80px; border-radius:50%;
+      background:linear-gradient(135deg,#0084ff,#00e5ff);
+      display:flex; align-items:center; justify-content:center; color:#fff;
+      box-shadow:0 0 0 0 rgba(0,160,255,.55);
+      animation:ping 2s ease-out infinite;
+    }
+    .playIcon svg { width:30px; height:30px; fill:#fff; }
+    @keyframes ping {
+      0% { box-shadow:0 0 0 0 rgba(0,160,255,.55); }
+      70% { box-shadow:0 0 0 26px rgba(0,160,255,0); }
+      100% { box-shadow:0 0 0 0 rgba(0,160,255,0); }
+    }
+    .heroLabel { font-size:17px; font-weight:800; color:rgba(255,255,255,.95); letter-spacing:.3px; }
+
+    .actions { display:grid; grid-template-columns:1fr; gap:12px; width:100%; max-width:440px; }
+    .btn {
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      padding:15px 18px; border-radius:16px; font-size:15.5px; font-weight:800;
+      cursor:pointer; transition:transform .12s ease, box-shadow .18s ease;
+      text-decoration:none; color:#fff; border:0;
+    }
+    .btnPlay { background:linear-gradient(135deg,#0084ff,#00c8ff); box-shadow:0 16px 34px rgba(0,132,255,.45); }
+    .btnPlay:hover { transform:translateY(-2px); }
+    .btnInstall { color:#cfe6ff; background:rgba(255,255,255,.06); border:1px solid rgba(0,150,255,.35); }
+    .btnInstall:hover { background:rgba(0,150,255,.14); }
+    .btnDirect {
+      display:none;
+      color:#7eeeff; background:rgba(0,229,255,.08);
+      border:1px solid rgba(0,229,255,.38); font-size:14px; padding:13px 16px;
+    }
+    .btnDirect.show { display:flex; }
+
+    .hint { font-size:13px; line-height:1.55; color:rgba(255,255,255,.65); text-align:center; max-width:440px; }
+    .hint strong { color:#7ee8a9; font-weight:800; }
+    .foot { font-size:13px; color:rgba(255,255,255,.75); word-break:break-all; text-align:center; }
+    .footSmall { font-size:11px; color:rgba(255,255,255,.4); text-align:center; }
+    .footSmall a { color:#4db4ff; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <span class="navDot"></span>
+    <span class="navTitle">T-Shortner <b>Link Hub</b></span>
+  </nav>
+
+  <div class="content">
+    <button class="heroBox" id="heroBox" type="button" aria-label="Open Original Link in T-Player">
+      <span class="badge">T-Player App</span>
+      <span class="playIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M10.59 13.41c.41.39.41 1.03 0 1.42-.39.39-1.03.39-1.42 0a5 5 0 0 1 0-7.07l3.54-3.54a5 5 0 0 1 7.07 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.98 2.98 0 0 0-4.24-4.24l-3.53 3.53a2.98 2.98 0 0 0 0 4.24zm2.82-4.24c.39-.39 1.03-.39 1.42 0a5 5 0 0 1 0 7.07l-3.54 3.54a5 5 0 0 1-7.07-7.07l1.49-1.49c-.01.82.12 1.64.4 2.42l-.47.48a2.98 2.98 0 0 0 4.24 4.24l3.53-3.53a2.98 2.98 0 0 0 0-4.24z"/></svg>
+      </span>
+      <span class="heroLabel">Open Original Link in App</span>
+    </button>
+
+    <div class="actions">
+      <button class="btn btnPlay" id="openAppBtn" type="button">🚀 Open in T-Player</button>
+      <a class="btn btnInstall" id="installBtn" target="_blank" rel="noopener noreferrer">⬇ Get Install</a>
+      <a class="btn btnDirect" id="directBtn" target="_blank" rel="noopener noreferrer">🔗 Direct Open Original Link</a>
+    </div>
+
+    <p class="hint">
+      Original link aur creator ki sabhi links <strong>T-Player app</strong> me khulti hain.
+      Install nahi hai toh pehle <strong>Get Install</strong> dabao.
+    </p>
+    <p class="foot">Link ID: <b id="idEl">—</b></p>
+    <p class="footSmall">© 2026 TShortner · <a href="https://tshortner.in">tshortner.in</a></p>
+  </div>
+
+  <script>
+    (function () {
+      var segs = location.pathname.split('/').filter(Boolean);
+      var id = segs.length ? decodeURIComponent(segs[segs.length - 1]) : '';
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) id = '';
+      var idEl = document.getElementById('idEl');
+      if (idEl) idEl.textContent = id || '—';
+      if (!id) return;
+
+      var encId = encodeURIComponent(id);
+      var schemeUrl = 'tshortner://link/' + encId;
+      var storeUrl = 'https://play.google.com/store/apps/details?id=in.tshortner.t_player&referrer=ts_l_' + encId;
+      var intentUrl =
+        'intent://link/' + encId +
+        '#Intent;scheme=tshortner;package=in.tshortner.t_player;S.browser_fallback_url=' +
+        encodeURIComponent(storeUrl) + ';end';
+
+      var isAndroid = /android/i.test(navigator.userAgent || '');
+
+      function openInApp() {
+        location.href = isAndroid ? intentUrl : schemeUrl;
+      }
+
+      document.getElementById('heroBox').onclick = openInApp;
+      document.getElementById('openAppBtn').onclick = openInApp;
+      document.getElementById('installBtn').href = storeUrl;
+
+      // Auto-launch T-Player silently via custom scheme on Android page open
+      if (isAndroid) {
+        location.href = schemeUrl;
+      }
+
+      // Fallback direct link fetch
+      fetch('https://api.tshortner.in/api/link-details?id=' + encId + '&limit=1')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (j && j.originalUrl) {
+            var directEl = document.getElementById('directBtn');
+            directEl.href = j.originalUrl;
+            directEl.classList.add('show');
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>
