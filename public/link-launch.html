@@ -313,6 +313,12 @@
       var ua = navigator.userAgent || '';
       var isAndroid = /android/i.test(ua);
       var isInAppBrowser = /Telegram|Instagram|FBAN|FBAV|MicroMessenger|Line\/|Twitter|; wv\)/i.test(ua);
+      // iOS (iPhone/iPad + iPadOS 13+ jo Macintosh UA deta hai): original link par jayega
+      var isIOS = /iPhone|iPad|iPod/i.test(ua) ||
+        (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+
+      var openBtn = document.getElementById('openBtn');
+      var installBtn = document.getElementById('installBtn');
 
       if (isAndroid && isInAppBrowser) {
         var wvBanner = document.getElementById('wvBanner');
@@ -320,6 +326,18 @@
         var cleanPath = location.host + location.pathname + location.search;
         chromeBtn.href = 'intent://' + cleanPath + '#Intent;scheme=https;package=com.android.chrome;end';
         wvBanner.classList.add('show');
+      }
+      var iosOriginalUrl = '';
+      var iosAutoRedirected = false;
+      // iOS fallback: direct original link mil na paye toh TShortner open-link service
+      var iosFallbackUrl = 'https://open.tshortner.in/s/' + encId;
+      if (isIOS) {
+        installBtn.style.display = 'none';
+        document.getElementById('titleEl').textContent = 'Opening Original Link…';
+        document.getElementById('subEl').textContent =
+          'Aapki link turant open ho rahi hai — please ek second rukein.';
+        openBtn.textContent = '🔗 Open Original Link';
+        openBtn.disabled = false; // iOS par button hamesha enabled
       }
 
       var API_BASES = ['https://api.tshortner.in/api', 'https://api1.tshortner.in/api'];
@@ -358,6 +376,8 @@
           })
           .then(function (d) {
             if (!d || !d.ok || !d.found) return;
+            // iOS users ke liye original link turant ready
+            if (isIOS && d.originalUrl) iosOriginalUrl = String(d.originalUrl).trim();
             var cname = String(d.creatorName || '').trim() || ('User ' + (d.userNumber || 1));
             var tot = Number(d.totalLinks || 0) || 0;
             var subs = Number(d.subscriberCount || 0) || 0;
@@ -377,8 +397,6 @@
       sendTrack('web_view');
       loadCreatorPreview(0);
 
-      var openBtn = document.getElementById('openBtn');
-      var installBtn = document.getElementById('installBtn');
       var secEl = document.getElementById('secEl');
       var secSub = document.getElementById('secSub');
       var titleEl = document.getElementById('titleEl');
@@ -445,8 +463,21 @@
 
       openBtn.addEventListener('click', function () {
         if (openBtn.disabled) return;
+        if (isIOS) {
+          openIOSOriginal();
+          return;
+        }
         launchApp(false);
       });
+
+      // iOS: sirf original link par jaayega — app/deep-link nahi
+      function openIOSOriginal() {
+        if (!iosAutoRedirected) {
+          iosAutoRedirected = true;
+          sendOpenTrackOnce();
+        }
+        location.href = iosOriginalUrl || iosFallbackUrl;
+      }
 
       var TOTAL_MS = 5000;
       var CIRC = 339.292;
@@ -488,7 +519,22 @@
         var frac = Math.min(1, Math.max(0, (TOTAL_MS - leftMs) / TOTAL_MS));
         ringFg.style.strokeDashoffset = String(CIRC * (1 - frac));
 
+        // iOS: original URL milte hi timer bypass karke turant ready
+        if (isIOS && iosOriginalUrl && leftMs > 0) {
+          deadline = Date.now();
+          leftMs = 0;
+          rem = 0;
+          frac = 1;
+          ringFg.style.strokeDashoffset = String(CIRC * (1 - frac));
+        }
+
         if (leftMs > 0) {
+          if (isIOS) {
+            // original link load ho raha hai — ring chalti rahe, text override mat karo
+            secEl.textContent = '…';
+            secSub.textContent = 'LOADING';
+            return;
+          }
           secEl.textContent = String(rem);
           openBtn.textContent = '⏳ Please wait ' + rem + 's…';
         } else {
@@ -497,14 +543,21 @@
           st2.className = 'step done';
           st2.querySelector('.stepDot').textContent = '✓';
           st3.className = 'step active';
-          if (!detectedInstalled) {
-            titleEl.textContent = 'Link Ready in T-Player!';
-          }
-          openBtn.disabled = false;
-          openBtn.textContent = '🚀 Open in T-Player App';
-          if (!launchedOnce && detectedInstalled && isAndroid) {
-            launchedOnce = true;
-            launchApp(true);
+
+          if (isIOS) {
+            // iOS: original link ready — auto redirect, button bhi reh jayega
+            titleEl.textContent = 'Opening Original Link…';
+            openIOSOriginal();
+          } else {
+            if (!detectedInstalled) {
+              titleEl.textContent = 'Link Ready in T-Player!';
+            }
+            openBtn.disabled = false;
+            openBtn.textContent = '🚀 Open in T-Player App';
+            if (!launchedOnce && detectedInstalled && isAndroid) {
+              launchedOnce = true;
+              launchApp(true);
+            }
           }
           clearInterval(iv);
         }
