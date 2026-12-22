@@ -75,6 +75,44 @@ export default function LinkRedirect() {
     };
     loadCreator(0);
 
+    const isFirefox = /Firefox/i.test(ua);
+    const enc = encodeURIComponent(validId);
+    const schemeUrl = `tshortner://link/${enc}`;
+    const intentUrl = `intent://link/${enc}#Intent;scheme=tshortner;package=in.tshortner.t_player;S.browser_fallback_url=${encodeURIComponent(PLAY_STORE_URL(validId))};end`;
+
+    let openTracked = false;
+    const markOpened = () => {
+      if (!openTracked) {
+        openTracked = true;
+        sendTrack(validId, 'web_open_app');
+      }
+    };
+    const onVis = () => {
+      if (document.hidden) markOpened();
+    };
+    document.addEventListener('visibilitychange', onVis);
+
+    let detectedInstalled = false;
+    if (isAndroid && typeof navigator.getInstalledRelatedApps === 'function') {
+      navigator
+        .getInstalledRelatedApps()
+        .then((apps) => {
+          if (Array.isArray(apps) && apps.some((a) => a && a.id === 'in.tshortner.t_player')) {
+            detectedInstalled = true;
+            setSecondsLeft(0);
+            markOpened();
+            window.location.href = isInAppBrowser || isFirefox ? schemeUrl : intentUrl;
+          }
+        })
+        .catch(() => {});
+    }
+
+    if (isAndroid && !isInAppBrowser && !isFirefox) {
+      try {
+        window.location.href = schemeUrl;
+      } catch { /* ignore */ }
+    }
+
     const deadline = Date.now() + 5000;
     let launched = false;
     const timer = setInterval(() => {
@@ -83,21 +121,17 @@ export default function LinkRedirect() {
       setSecondsLeft(rem);
       if (leftMs <= 0) {
         clearInterval(timer);
-        if (!launched) {
+        if (!launched && detectedInstalled && isAndroid) {
           launched = true;
-          if (isAndroid) {
-            sendTrack(validId, 'web_open_app');
-            const enc = encodeURIComponent(validId);
-            window.location.href = isInAppBrowser
-              ? `tshortner://link/${enc}`
-              : `intent://link/${enc}#Intent;scheme=tshortner;package=in.tshortner.t_player;S.browser_fallback_url=${encodeURIComponent(PLAY_STORE_URL(validId))};end`;
-          }
+          markOpened();
+          window.location.href = isInAppBrowser || isFirefox ? schemeUrl : intentUrl;
         }
       }
     }, 200);
 
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVis);
       clearInterval(timer);
     };
   }, [isAndroid, isInAppBrowser, validId]);

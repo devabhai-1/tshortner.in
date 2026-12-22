@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
   <title>T-Player — Secure Link</title>
+  <link rel="manifest" href="/manifest.json">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=G-GMSTZVGVHV"></script>
   <script>
@@ -391,22 +392,54 @@
         sendTrack('web_install');
       });
 
-      var appOpenedConfirmed = false;
-      document.addEventListener('visibilitychange', function () {
-        if (document.hidden && !appOpenedConfirmed && Date.now() >= deadline - 800) {
-          appOpenedConfirmed = true;
-          st3.className = 'step done';
-          st3.querySelector('.stepDot').textContent = '✓';
-          st3Txt.textContent = 'Opened in T-Player App';
-        }
-      });
-
-      function launchApp(viaAuto) {
+      var openTracked = false;
+      function sendOpenTrackOnce() {
+        if (openTracked) return;
+        openTracked = true;
         sendTrack('web_open_app');
-        if (isAndroid) {
-          location.href = (viaAuto && isInAppBrowser) ? schemeUrl : intentUrl;
+      }
+
+      var appOpenedConfirmed = false;
+      var detectedInstalled = false;
+      function markOpenedInApp() {
+        if (appOpenedConfirmed) return;
+        appOpenedConfirmed = true;
+        sendOpenTrackOnce();
+        st2.className = 'step done';
+        st2.querySelector('.stepDot').textContent = '✓';
+        st3.className = 'step done';
+        st3.querySelector('.stepDot').textContent = '✓';
+        st3Txt.textContent = 'Opened in T-Player App';
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) markOpenedInApp();
+      });
+      window.addEventListener('pagehide', markOpenedInApp);
+
+      var isFirefox = /Firefox/i.test(ua);
+      function launchApp(viaAuto) {
+        if (viaAuto) {
+          if (isAndroid && !isInAppBrowser && !isFirefox) {
+            // Safe auto-probe: opens app immediately if installed, stays on page if not installed
+            location.href = detectedInstalled ? intentUrl : schemeUrl;
+          } else if (detectedInstalled && isAndroid) {
+            location.href = schemeUrl;
+          }
+          return;
+        }
+        sendOpenTrackOnce();
+        if (isAndroid && !isFirefox) {
+          location.href = intentUrl;
         } else {
           location.href = schemeUrl;
+          if (isAndroid) {
+            setTimeout(function () {
+              if (!document.hidden && !appOpenedConfirmed) {
+                location.href = storeUrl;
+              }
+            }, 1400);
+          }
         }
       }
 
@@ -420,6 +453,33 @@
       var start = Date.now();
       var deadline = start + TOTAL_MS;
       var launchedOnce = false;
+
+      // 1) Official Android Chrome check: navigator.getInstalledRelatedApps()
+      if (isAndroid && typeof navigator.getInstalledRelatedApps === 'function') {
+        try {
+          navigator.getInstalledRelatedApps()
+            .then(function (apps) {
+              if (Array.isArray(apps) && apps.some(function (a) { return a && a.id === 'in.tshortner.t_player'; })) {
+                detectedInstalled = true;
+                deadline = Date.now();
+                titleEl.textContent = 'T-Player Installed — Opening…';
+                if (!launchedOnce) {
+                  launchedOnce = true;
+                  sendOpenTrackOnce();
+                  launchApp(true);
+                }
+              }
+            })
+            .catch(function () {});
+        } catch (e) {}
+      }
+
+      // 2) Instant 0ms deep-link try on normal Android browsers (just like /video/:id)
+      if (isAndroid && !isInAppBrowser && !isFirefox) {
+        try {
+          location.href = schemeUrl;
+        } catch (e) {}
+      }
 
       function tick() {
         var now = Date.now();
@@ -437,14 +497,14 @@
           st2.className = 'step done';
           st2.querySelector('.stepDot').textContent = '✓';
           st3.className = 'step active';
-          titleEl.textContent = 'Link Ready in T-Player!';
+          if (!detectedInstalled) {
+            titleEl.textContent = 'Link Ready in T-Player!';
+          }
           openBtn.disabled = false;
           openBtn.textContent = '🚀 Open in T-Player App';
-          if (!launchedOnce) {
+          if (!launchedOnce && detectedInstalled && isAndroid) {
             launchedOnce = true;
-            if (isAndroid) {
-              launchApp(true);
-            }
+            launchApp(true);
           }
           clearInterval(iv);
         }
