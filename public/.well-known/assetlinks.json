@@ -1,7 +1,8 @@
 [
   {
     "relation": [
-      "delegate_permission/common.handle_all_urls"
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
     ],
     "target": {
       "namespace": "android_app",
@@ -9,7 +10,10 @@
       "sha256_cert_fingerprints": [
         "68:C7:60:A2:EC:60:DD:C2:36:41:3C:66:2D:4F:76:ED:58:68:48:FC:91:32:6F:ED:B2:0F:17:CC:61:17:C3:41",
         "8C:6D:91:94:70:D9:1F:4A:CC:5B:62:D0:C0:3F:2A:6B:43:48:4E:E1:AC:A7:91:BD:5E:A1:A9:7A:F1:2C:7F:40",
-        "D4:88:99:55:CF:82:49:8B:8F:D5:CB:76:3E:E8:C1:B2:85:E2:2A:FE:01:E4:38:52:D7:A6:C3:AF:9F:24:38:DD"
+        "D4:88:99:55:CF:82:49:8B:8F:D5:CB:76:3E:E8:C1:B2:85:E2:2A:FE:01:E4:38:52:D7:A6:C3:AF:9F:24:38:DD",
+        "6E:6D:BB:A1:84:B3:8A:90:69:5A:7B:11:98:4B:71:87:E8:47:3D:6F:3A:4A:3D:79:F9:F0:50:75:D5:A3:E2:3C",
+        "AB:FF:C0:4B:4D:F8:76:FA:B1:E2:94:33:48:32:94:EB:F5:A2:45:EE:BB:B9:C9:A9:C5:C6:57:BD:21:44:44:A9",
+        "EB:2B:6F:10:50:9E:F7:FE:B1:A4:91:BB:34:35:9B:A8:D9:E6:09:7B:71:51:68:D7:E2:91:DB:26:B4:94:F3:04"
       ]
     }
   }
