@@ -7,7 +7,7 @@
     { "source": "/link/([^/]+)", "destination": "/link-launch.html" },
     { "source": "/site/([^/]+)", "destination": "/link-launch.html" },
     {
-      "source": "/((?!\\.well-known/|manifest\\.json|sw\\.js|favicon|icon-|apple-touch-icon|og-image|browserconfig|site\\.webmanifest|player/|video/|link/|site/).*)",
+      "source": "/((?!\\.well-known/|app-ads\\.txt|ads\\.txt|manifest\\.json|sw\\.js|favicon|icon-|apple-touch-icon|og-image|browserconfig|site\\.webmanifest|player/|video/|link/|site/).*)",
       "destination": "/index.html"
     }
   ],
