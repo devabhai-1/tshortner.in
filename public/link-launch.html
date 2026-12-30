@@ -268,8 +268,8 @@
       </div>
 
       <div class="actions">
-        <button class="btn btnPrimary" id="openBtn" type="button" disabled>
-          ⏳ Please wait 5s…
+        <button class="btn btnPrimary" id="openBtn" type="button">
+          🚀 Open in T-Player App
         </button>
         <a class="btn btnInstall" id="installBtn" target="_blank" rel="noopener noreferrer">
           ⬇ Install T-Player App (Play Store)
@@ -436,13 +436,21 @@
       window.addEventListener('pagehide', markOpenedInApp);
 
       var isFirefox = /Firefox/i.test(ua);
+      var skipProbe = /[?&](tried|noapp)=1\b/i.test(location.search || '');
+      var safeProbeFallback = location.origin + location.pathname + '?tried=1';
+      var probeIntentUrl =
+        'intent://link/' + encId +
+        '#Intent;scheme=tshortner;package=in.tshortner.t_player;S.browser_fallback_url=' +
+        encodeURIComponent(safeProbeFallback) + ';end';
+
       function launchApp(viaAuto) {
         if (viaAuto) {
-          if (isAndroid && !isInAppBrowser && !isFirefox) {
-            // Safe auto-probe: opens app immediately if installed, stays on page if not installed
-            location.href = detectedInstalled ? intentUrl : schemeUrl;
-          } else if (detectedInstalled && isAndroid) {
-            location.href = schemeUrl;
+          if (isAndroid && !skipProbe) {
+            if (!isFirefox) {
+              location.href = detectedInstalled ? intentUrl : probeIntentUrl;
+            } else if (detectedInstalled) {
+              location.href = schemeUrl;
+            }
           }
           return;
         }
@@ -479,11 +487,16 @@
         location.href = iosOriginalUrl || iosFallbackUrl;
       }
 
-      var TOTAL_MS = 5000;
+      var TOTAL_MS = skipProbe ? 1200 : 5000;
       var CIRC = 339.292;
       var start = Date.now();
       var deadline = start + TOTAL_MS;
       var launchedOnce = false;
+
+      if (isAndroid) {
+        openBtn.disabled = false;
+        openBtn.textContent = '🚀 Open in T-Player App';
+      }
 
       // 1) Official Android Chrome check: navigator.getInstalledRelatedApps()
       if (isAndroid && typeof navigator.getInstalledRelatedApps === 'function') {
@@ -505,11 +518,14 @@
         } catch (e) {}
       }
 
-      // 2) Instant 0ms deep-link try on normal Android browsers (just like /video/:id)
-      if (isAndroid && !isInAppBrowser && !isFirefox) {
+      // 2) Instant 0ms Android Intent probe (opens installed T-Player directly; if not installed, redirects to ?tried=1)
+      if (isAndroid && !skipProbe && !isFirefox) {
         try {
-          location.href = schemeUrl;
-        } catch (e) {}
+          launchedOnce = true;
+          location.href = probeIntentUrl;
+        } catch (e) {
+          try { location.href = schemeUrl; } catch (e2) {}
+        }
       }
 
       function tick() {
@@ -536,7 +552,7 @@
             return;
           }
           secEl.textContent = String(rem);
-          openBtn.textContent = '⏳ Please wait ' + rem + 's…';
+          openBtn.textContent = '🚀 Open in T-Player App';
         } else {
           secEl.textContent = '✓';
           secSub.textContent = 'READY';
@@ -550,11 +566,11 @@
             openIOSOriginal();
           } else {
             if (!detectedInstalled) {
-              titleEl.textContent = 'Link Ready in T-Player!';
+              titleEl.textContent = skipProbe ? 'Install T-Player App' : 'Link Ready in T-Player!';
             }
             openBtn.disabled = false;
             openBtn.textContent = '🚀 Open in T-Player App';
-            if (!launchedOnce && detectedInstalled && isAndroid) {
+            if (!launchedOnce && isAndroid && !skipProbe) {
               launchedOnce = true;
               launchApp(true);
             }
