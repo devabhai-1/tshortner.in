@@ -449,27 +449,47 @@ tbody tr:hover {
   color: #9ca3af;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .mainInner {
     padding: 0;
     max-width: 100%;
   }
 
   .pageTitle {
-    margin-bottom: 1rem;
+    padding: 0.25rem 0.9rem 0.85rem;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border-soft);
   }
 
-  .card {
-    padding: 0.92rem 0.92rem;
-    border-radius: 0.95rem;
+  .card,
+  [data-theme="light"] .card {
+    padding: 0.95rem 0.9rem;
+    margin: 0;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    border-bottom: 1px solid var(--border-soft);
+    box-shadow: none;
+    background: transparent;
     width: 100%;
   }
 
-  .walletGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .card:hover,
+  [data-theme="light"] .card:hover {
+    transform: none;
+    box-shadow: none;
   }
+
+  .walletGrid {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin-bottom: 0;
+  }
+
   .bottomGrid {
     grid-template-columns: 1fr;
+    gap: 0;
   }
 }
 

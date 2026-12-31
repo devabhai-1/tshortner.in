@@ -2210,3 +2210,80 @@ tbody tr:hover {
     gap: 0.5rem;
   }
 }
+
+/* Mobile (<= 768px): remove outer side card boxes; divide sections cleanly with horizontal lines */
+@media (max-width: 768px) {
+  .pageTitle {
+    padding: 0.25rem 0.9rem 0.85rem;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .siteNotice,
+  .pausedNotice,
+  .welcomeBanner,
+  .heroCard,
+  .countryCard,
+  .card {
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-top: none !important;
+    border-bottom: 1px solid var(--border-soft) !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0.95rem 0.9rem !important;
+    transform: none !important;
+  }
+
+  [data-theme="light"] .siteNotice,
+  [data-theme="light"] .welcomeBanner,
+  [data-theme="light"] .card,
+  [data-theme="light"] .heroCard,
+  [data-theme="light"] .countryCard {
+    background: transparent !important;
+    border-color: var(--border-soft) !important;
+  }
+
+  .card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .heroCard {
+    background: radial-gradient(ellipse 95% 110% at 15% -25%, var(--accent-soft), transparent 65%) !important;
+  }
+
+  .highlightBg {
+    opacity: 0.28;
+  }
+
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  .statsGrid > .card {
+    padding: 0.82rem 0.85rem !important;
+    border-bottom: 1px solid var(--border-soft) !important;
+  }
+
+  .statsGrid > .card:nth-child(odd) {
+    border-right: 1px solid var(--border-soft) !important;
+  }
+
+  .chartSection {
+    margin: 0;
+  }
+
+  .chartWrapper {
+    padding: 0;
+    margin-top: 0.7rem;
+  }
+
+  .tableWrapper {
+    margin: 0 -0.15rem;
+  }
+}

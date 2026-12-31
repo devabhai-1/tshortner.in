@@ -24,9 +24,9 @@
   width: 100%;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .mainInner {
-    padding: 0.78rem max(0.8rem, env(safe-area-inset-left, 0px)) 1.35rem max(0.8rem, env(safe-area-inset-right, 0px));
+    padding: 0.65rem 0 1.25rem;
     width: 100%;
     max-width: 100%;
   }
