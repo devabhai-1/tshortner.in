@@ -8,10 +8,10 @@
 :root {
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
   --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
-  --radius-sm: 0.6rem;
-  --radius-md: 0.85rem;
-  --radius-lg: 1.125rem;
-  --radius-xl: 1.4rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.7rem;
+  --radius-lg: 0.9rem;
+  --radius-xl: 1.1rem;
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
   --surface-glass: rgba(9, 13, 26, 0.82);
   --ring-focus: 0 0 0 3px rgba(0, 102, 255, 0.24);
@@ -100,6 +100,7 @@
 }
 
 html {
+  font-size: 14px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overflow-x: clip;
@@ -277,9 +278,12 @@ code {
 }
 
 @media (max-width: 768px) {
+  html {
+    font-size: 13.5px;
+  }
   body {
-    font-size: 15px;
-    line-height: 1.5;
+    font-size: 13.5px;
+    line-height: 1.48;
   }
   input[type="color"], input[type="date"], input[type="datetime"], input[type="datetime-local"],
   input[type="email"], input[type="month"], input[type="number"], input[type="password"],

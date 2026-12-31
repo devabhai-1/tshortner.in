@@ -760,8 +760,8 @@ function Dashboard() {
                 <div className={styles.chartWrapper}>
                   <ResponsiveContainer
                     width="100%"
-                    height={isMobile ? 300 : 340}
-                    minHeight={isMobile ? 300 : 340}
+                    height={isMobile ? 225 : 255}
+                    minHeight={isMobile ? 225 : 255}
                   >
                     <ComposedChart
                       data={chartDataLast10}
