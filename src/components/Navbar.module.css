@@ -1,282 +1,216 @@
 .navbar {
   width: 100%;
-  background: var(--bg-soft);
+  background: rgba(9, 13, 26, 0.82);
   border-bottom: 1px solid var(--border-soft);
-  backdrop-filter: blur(20px) saturate(1.1);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
   position: sticky;
   top: 0;
   z-index: 200;
-  transition: background 0.35s ease, border-color 0.35s ease;
+  transition: background 0.3s var(--ease-premium), border-color 0.3s ease;
 }
 
 [data-theme="light"] .navbar {
-  background: rgba(255, 255, 255, 0.92);
-  border-bottom: 1px solid rgba(0, 132, 255, 0.18);
-  box-shadow: 0 1px 3px rgba(0, 132, 255, 0.08), 0 8px 24px rgba(0, 132, 255, 0.06);
-  backdrop-filter: blur(20px) saturate(1.1);
+  background: rgba(255, 255, 255, 0.84);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 24px -8px rgba(15, 37, 88, 0.08);
 }
 
 [data-theme="dark"] .navbar {
-  background: rgba(8, 8, 11, 0.9);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(22px) saturate(1.15);
+  background: rgba(9, 13, 26, 0.82);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  box-shadow: 0 8px 28px -8px rgba(2, 6, 20, 0.55);
 }
 
 .navInner {
-  max-width: 1200px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 0.75rem 1.5rem;
+  padding: 0.72rem 1.35rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.85rem;
 }
 
 @media (max-width: 900px) {
   .navInner {
-    padding: 0.65rem max(0.75rem, env(safe-area-inset-left)) 0.65rem max(0.75rem, env(safe-area-inset-right));
+    padding: 0.62rem max(0.9rem, env(safe-area-inset-left, 0px)) 0.62rem max(0.9rem, env(safe-area-inset-right, 0px));
   }
 }
 
 .navLeft {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.78rem;
+  min-width: 0;
 }
 
 .logoMark {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   flex-shrink: 0;
 }
 
 .brandText {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  line-height: 1.18;
+  min-width: 0;
 }
 
 .brandTitle {
   font-size: 1.08rem;
   font-weight: 800;
   font-family: var(--font-display);
-  background: linear-gradient(135deg, var(--text-main) 30%, var(--accent));
+  background: linear-gradient(135deg, #eef3ff 20%, #38bdf8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  letter-spacing: -0.02em;
-  transition: all 0.3s ease;
+  letter-spacing: -0.03em;
 }
 
 [data-theme="light"] .brandTitle {
-  background: linear-gradient(135deg, #0f172a 0%, #0084ff 50%, #0052d4 100%);
+  background: linear-gradient(135deg, #09111f 0%, #0066ff 58%, #0ea5e9 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  font-weight: 800;
 }
 
 .brandSub {
   font-size: 0.72rem;
-  color: var(--text-muted, var(--text-soft));
-  transition: color 0.3s ease;
+  color: var(--text-muted);
   font-weight: 500;
 }
 
 .navRight {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.55rem;
+  flex-shrink: 0;
 }
 
 .themeToggle {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.9rem;
+  gap: 0.4rem;
+  padding: 0.44rem 0.85rem;
   border-radius: 999px;
   border: 1px solid var(--border-soft);
-  background: var(--bg-card);
+  background: var(--bg-soft);
   color: var(--text-main);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 650;
   cursor: pointer;
-  transition: all 0.25s var(--ease-premium);
+  transition: transform 0.22s var(--ease-premium), background 0.22s ease, box-shadow 0.22s ease;
 }
 
 .themeToggle:hover {
-  background: var(--bg-soft);
+  background: var(--accent-soft);
+  border-color: var(--accent);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 [data-theme="light"] .themeToggle {
-  background: linear-gradient(135deg, rgba(0, 132, 255, 0.1), rgba(0, 82, 212, 0.08));
-  border-color: rgba(0, 132, 255, 0.35);
-  color: #0084ff;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(0, 132, 255, 0.12);
+  background: rgba(0, 102, 255, 0.08);
+  border-color: rgba(0, 102, 255, 0.22);
+  color: #0052d4;
 }
 
 [data-theme="light"] .themeToggle:hover {
-  background: linear-gradient(135deg, rgba(0, 132, 255, 0.18), rgba(0, 82, 212, 0.14));
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 132, 255, 0.22);
+  background: rgba(0, 102, 255, 0.14);
+  box-shadow: 0 4px 12px rgba(0, 102, 255, 0.16);
 }
 
 .themeIcon {
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1;
 }
 
 .themeLabel {
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .userPill {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.3rem 0.8rem 0.3rem 0.35rem;
+  gap: 0.5rem;
+  padding: 0.28rem 0.75rem 0.28rem 0.32rem;
   border-radius: 999px;
   background: var(--bg-card);
   border: 1px solid var(--border-soft);
-  font-size: 0.8rem;
-  transition: background 0.3s ease, border-color 0.3s ease;
+  font-size: 0.78rem;
 }
 
 .avatar {
   width: 26px;
   height: 26px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #1e3a8a, #14b8a6);
+  background: var(--accent-gradient);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #e0e7ff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #ffffff;
   flex-shrink: 0;
 }
 
 .userName {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-main);
 }
 
 .userRole {
-  font-size: 0.7rem;
-  color: var(--text-muted, var(--text-soft));
-  transition: color 0.3s ease;
+  font-size: 0.68rem;
+  color: var(--text-muted);
   font-weight: 500;
 }
 
 .logoutBtn {
   border-radius: 999px;
-  padding: 0.35rem 0.85rem;
-  border: 1px solid rgba(239, 68, 68, 0.5);
-  background: rgba(127, 29, 29, 0.5);
-  color: #fecaca;
-  font-size: 0.8rem;
-  font-weight: 600;
+  padding: 0.4rem 0.82rem;
+  border: 1px solid rgba(251, 113, 133, 0.35);
+  background: rgba(225, 29, 72, 0.14);
+  color: #fda4af;
+  font-size: 0.78rem;
+  font-weight: 650;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
 .logoutBtn:hover {
-  background: rgba(220, 38, 38, 0.75);
+  background: rgba(225, 29, 72, 0.24);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
 }
 
 [data-theme="light"] .logoutBtn {
   background: rgba(225, 29, 72, 0.08);
-  border-color: rgba(225, 29, 72, 0.35);
+  border-color: rgba(225, 29, 72, 0.25);
   color: #e11d48;
 }
 
 [data-theme="light"] .logoutBtn:hover {
-  background: rgba(225, 29, 72, 0.16);
-  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.2);
-}
-
-/* Responsive */
-@media (max-width: 1024px) {
-  .navInner {
-    gap: 0.8rem;
-    padding: 0.6rem 1rem;
-  }
+  background: rgba(225, 29, 72, 0.15);
 }
 
 @media (max-width: 768px) {
-  .navInner {
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    padding: 0.5rem 0.85rem;
-  }
-
   .logoMark {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
 
   .brandTitle {
-    font-size: 0.95rem;
-  }
-
-  .brandSub {
-    font-size: 0.68rem;
-  }
-
-  .navRight {
-    margin-left: auto;
-    gap: 0.5rem;
-  }
-
-  .themeToggle {
-    padding: 0.38rem 0.7rem;
-    font-size: 0.75rem;
-  }
-
-  .userPill {
-    padding: 0.25rem 0.65rem 0.25rem 0.3rem;
-    font-size: 0.75rem;
-  }
-
-  .logoutBtn {
-    padding: 0.28rem 0.65rem;
-    font-size: 0.75rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .navInner {
-    padding: 0.4rem 0.7rem;
-    gap: 0.5rem;
-  }
-
-  .logoMark {
-    width: 32px;
-    height: 32px;
-  }
-
-  .brandTitle {
-    font-size: 0.9rem;
+    font-size: 0.96rem;
   }
 
   .brandSub {
     display: none;
   }
 
-  .navRight {
-    gap: 0.4rem;
-  }
-
   .themeToggle {
-    padding: 0.32rem 0.6rem;
-    font-size: 0.72rem;
+    padding: 0.38rem 0.68rem;
+    font-size: 0.74rem;
   }
 
   .themeLabel {
@@ -284,12 +218,7 @@
   }
 
   .userPill {
-    padding: 0.2rem 0.5rem 0.2rem 0.25rem;
-    font-size: 0.72rem;
-  }
-
-  .userName {
-    font-size: 0.72rem;
+    padding: 0.24rem 0.58rem 0.24rem 0.26rem;
   }
 
   .userRole {
@@ -297,7 +226,16 @@
   }
 
   .logoutBtn {
-    padding: 0.25rem 0.55rem;
-    font-size: 0.72rem;
+    padding: 0.36rem 0.68rem;
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .userName {
+    max-width: 68px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

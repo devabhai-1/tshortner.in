@@ -34,13 +34,16 @@
   z-index: 30;
   margin: 0 -1.25rem 0.5rem;
   padding: 0.75rem 1.25rem;
-  background: rgba(3, 4, 9, 0.97);
+  background: rgba(6, 9, 19, 0.82);
   border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
 }
 
 [data-theme='light'] .topNav {
-  background: rgba(255, 255, 255, 0.97);
-  border-bottom-color: rgba(0, 132, 255, 0.14);
+  background: rgba(255, 255, 255, 0.84);
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 8px 24px -8px rgba(15, 37, 88, 0.08);
 }
 
 .topNavInner {
@@ -120,15 +123,16 @@
 }
 
 .navCta {
-  background: linear-gradient(135deg, #0084ff, #0052d4);
-  border-color: rgba(0, 132, 255, 0.5) !important;
+  background: var(--accent-gradient);
+  border-color: transparent !important;
   color: #fff;
   font-weight: 700;
-  box-shadow: 0 4px 16px rgba(0, 132, 255, 0.4);
+  box-shadow: 0 6px 18px var(--glow);
 }
 
 .navCta:hover {
-  background: linear-gradient(135deg, #00a3ff, #0084ff);
+  background: var(--accent-gradient);
+  filter: brightness(1.07);
   transform: translateY(-1px);
 }
 
