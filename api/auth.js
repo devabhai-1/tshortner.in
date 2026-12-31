@@ -4,14 +4,13 @@ import {
   verifyIdTokenString,
   identityPost,
   rtdbGet,
-  emailToKey,
   createUserNodeOnServer,
   ensureUserNodeOnServer,
   attachReferralOnServer,
+  sealData,
+  unsealData,
   setSessionCookie,
   clearSessionCookie,
-  setOAuthStateCookie,
-  readAndClearOAuthStateCookie,
   handlePreflight,
   readAnyBody,
   sendJson,
@@ -56,9 +55,19 @@ function mapIdentityError(fbMsg) {
   return { code: 'auth/error', message: 'Authentication fail ho gaya. Dobara try karo.' };
 }
 
-function renderOAuthPopupHtml(result) {
+function sanitizeNextPath(raw) {
+  const s = String(raw || '').trim();
+  if (!s || !s.startsWith('/') || s.startsWith('//') || s.startsWith('/api/')) {
+    return '/dashboard';
+  }
+  return s;
+}
+
+function renderOAuthRedirectHtml(result, returnTo = '/dashboard') {
   const safePayload = JSON.stringify({ type: 'ts_auth_done', ...result });
-  const redirectPath = result.ok ? '/dashboard' : '/login';
+  const redirectPath = result.ok
+    ? sanitizeNextPath(returnTo)
+    : `/login?auth_error=${encodeURIComponent(result.error || 'Google login failed.')}`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -100,6 +109,7 @@ export default async function handler(req, res) {
         const origin = getRequestOrigin(req);
         const callbackUri = `${origin}/api/auth`;
         const refCode = String(getQueryParam(req, 'ref') || '').trim().toUpperCase().slice(0, 32);
+        const returnTo = sanitizeNextPath(getQueryParam(req, 'next') || '/dashboard');
 
         let clientId = String(process.env.GOOGLE_OAUTH_CLIENT_ID || '').trim();
         if (!clientId) {
@@ -115,12 +125,12 @@ export default async function handler(req, res) {
         }
 
         const nonce = crypto.randomBytes(16).toString('hex');
-        const stateToken = crypto.randomBytes(20).toString('hex');
-        setOAuthStateCookie(req, res, {
-          state: stateToken,
+        // Seal OAuth state directly into Google's `state` parameter (immune to cross-site SameSite cookie blocks)
+        const sealedState = sealData({
           nonce,
           refCode,
           callbackUri,
+          returnTo,
           ts: Date.now(),
         });
 
@@ -131,7 +141,7 @@ export default async function handler(req, res) {
         oauthUrl.searchParams.set('response_mode', 'form_post');
         oauthUrl.searchParams.set('scope', 'openid email profile');
         oauthUrl.searchParams.set('nonce', nonce);
-        oauthUrl.searchParams.set('state', stateToken);
+        oauthUrl.searchParams.set('state', sealedState);
         oauthUrl.searchParams.set('prompt', 'select_account');
 
         res.statusCode = 302;
@@ -177,16 +187,23 @@ export default async function handler(req, res) {
 
       // Google OAuth form_post callback
       if (body.id_token || body.error) {
-        const oauthState = readAndClearOAuthStateCookie(req, res);
+        const oauthState = unsealData(String(body.state || ''));
+        const isFresh =
+          oauthState &&
+          oauthState.nonce &&
+          oauthState.ts &&
+          Date.now() - Number(oauthState.ts) < 15 * 60 * 1000;
+        const returnTo = sanitizeNextPath(oauthState?.returnTo || '/dashboard');
+
         if (body.error) {
           res.statusCode = 200;
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
-          return res.end(renderOAuthPopupHtml({ ok: false, error: 'Google login cancelled.' }));
+          return res.end(renderOAuthRedirectHtml({ ok: false, error: 'Google login cancelled.' }, returnTo));
         }
-        if (!oauthState || !oauthState.state || oauthState.state !== String(body.state || '')) {
+        if (!isFresh) {
           res.statusCode = 400;
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
-          return res.end(renderOAuthPopupHtml({ ok: false, error: 'Invalid OAuth state.' }));
+          return res.end(renderOAuthRedirectHtml({ ok: false, error: 'Login session expired. Dobara try karein.' }, returnTo));
         }
 
         try {
@@ -218,20 +235,25 @@ export default async function handler(req, res) {
           res.statusCode = 200;
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
           return res.end(
-            renderOAuthPopupHtml({
-              ok: true,
-              mode: ensured.mode,
-              user: {
-                uid: sessionUser.uid,
-                email: sessionUser.email,
-                displayName: sessionUser.name,
+            renderOAuthRedirectHtml(
+              {
+                ok: true,
+                mode: ensured.mode,
+                user: {
+                  uid: sessionUser.uid,
+                  email: sessionUser.email,
+                  displayName: sessionUser.name,
+                },
               },
-            }),
+              returnTo,
+            ),
           );
         } catch (err) {
           res.statusCode = 200;
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
-          return res.end(renderOAuthPopupHtml({ ok: false, error: err.message || 'Google sign-in failed.' }));
+          return res.end(
+            renderOAuthRedirectHtml({ ok: false, error: err.message || 'Google sign-in failed.' }, returnTo),
+          );
         }
       }
 

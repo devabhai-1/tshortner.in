@@ -1,6 +1,6 @@
 // Service Worker — TShortner PWA
 // Bump CACHE_NAME on each deploy so activate() drops old Cache Storage buckets.
-const CACHE_NAME = 'tshortner-v7-shell';
+const CACHE_NAME = 'tshortner-v8-shell';
 
 const PRECACHE_URLS = [
   '/',
@@ -72,6 +72,11 @@ self.addEventListener('fetch', (event) => {
   }
 
   const path = url.pathname;
+
+  // Server API calls and OAuth redirects must go directly to network without SW interception
+  if (path.startsWith('/api/')) {
+    return;
+  }
 
   // Vite build output — never serve stale hashed bundles from Cache Storage
   if (path.startsWith('/assets/')) {
