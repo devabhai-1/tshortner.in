@@ -12,7 +12,6 @@ import styles from './Dashboard.module.css';
 const METRIC_TIP = {
   earning: { name: 'Daily Earning', fmt: (v) => `$${Number(v).toFixed(2)}` },
   impressions: { name: 'Views', fmt: (v) => `${(Number(v) * 1000).toLocaleString('en-IN')} views` },
-  clicks: { name: 'Clicks', fmt: (v) => `${Number(v).toLocaleString('en-IN')} clicks` },
 };
 
 const CustomChartTooltip = ({ active, payload, label, metric }) => {
@@ -82,14 +81,6 @@ const CHART_METRICS = [
     tip: (v) => `${(Number(v) * 1000).toLocaleString('en-IN')} views`,
     yTick: (v) => `${Number(v).toFixed(1)}K`,
   },
-  {
-    key: 'clicks',
-    name: 'Clicks',
-    tag: '⚡',
-    color: '#f59e0b',
-    tip: (v) => `${Number(v).toLocaleString('en-IN')} clicks`,
-    yTick: (v) => String(Math.round(v)),
-  },
 ];
 const CHART_METRIC_MAP = Object.fromEntries(CHART_METRICS.map((m) => [m.key, m]));
 
@@ -148,12 +139,6 @@ function Dashboard() {
   const [showWelcomeBonusBanner, setShowWelcomeBonusBanner] = useState(false);
   const [monetizationPaused, setMonetizationPaused] = useState(false);
   const [pausedPopupDismissed, setPausedPopupDismissed] = useState(false);
-  const [filterClicks, setFilterClicks] = useState({
-    total: 0,
-    daily: 0,
-    updatedAt: 0,
-    byDay: {},
-  });
   const [chartMetric, setChartMetric] = useState('earning');
   const [chartIntro, setChartIntro] = useState(true);
   const [metricAnim, setMetricAnim] = useState(false);
@@ -237,7 +222,6 @@ function Dashboard() {
           setYesterdayEarning(0);
         }
 
-        if (res.filterClicks) setFilterClicks(res.filterClicks);
         setMonetizationPaused(Boolean(res.monetizationPaused));
 
         setLoading(false);
@@ -254,7 +238,7 @@ function Dashboard() {
     return () => { active = false; };
   }, [user]);
 
-  // Periodic live sync (/api/dashboard?action=live) for filterClicks & monetization status
+  // Periodic live sync (/api/dashboard?action=live) for monetization status
   useEffect(() => {
     if (!user?.email) {
       setMonetizationPaused(false);
@@ -266,9 +250,6 @@ function Dashboard() {
       try {
         const res = await apiFetch('/api/dashboard?action=live');
         if (!active) return;
-        if (res.filterClicks) {
-          setFilterClicks(res.filterClicks);
-        }
         const paused = Boolean(res.monetizationPaused);
         setMonetizationPaused((prev) => {
           if (!prev && paused) setPausedPopupDismissed(false);
@@ -336,35 +317,18 @@ function Dashboard() {
     [user],
   );
 
-  // Last 90 days: earning rows + live /t/ clicks by date
+  // Last 90 days: earning & impressions rows
   const dailyPerformanceRows = useMemo(() => {
-    const map = new Map();
-    dailyData.forEach(([dateKey, obj]) => {
-      map.set(dateKey, {
+    return dailyData
+      .map(([dateKey, obj]) => ({
         dateKey,
         impressions: Number(obj?.impressions) || 0,
         cpm: Number(obj?.cpm) || 0,
         earning: Number(obj?.earning) || 0,
-        clicks: 0,
-      });
-    });
-    Object.entries(filterClicks.byDay || {}).forEach(([dateKey, n]) => {
-      const clicks = Number(n) || 0;
-      if (!clicks || !dateKey) return;
-      const prev = map.get(dateKey) || {
-        dateKey,
-        impressions: 0,
-        cpm: 0,
-        earning: 0,
-        clicks: 0,
-      };
-      prev.clicks = clicks;
-      map.set(dateKey, prev);
-    });
-    return Array.from(map.values())
+      }))
       .sort((a, b) => (a.dateKey < b.dateKey ? 1 : -1))
       .slice(0, 90);
-  }, [dailyData, filterClicks.byDay]);
+  }, [dailyData]);
 
   const chartDataLast10 = useMemo(() => {
     if (!dailyData.length) return [];
@@ -373,17 +337,15 @@ function Dashboard() {
       const full = formatDateLabel(dateKey);
       const parts = full.split(' ');
       const label = parts.length >= 2 ? `${parts[0]} ${parts[1]}` : full;
-      const clicks = Number(filterClicks.byDay?.[dateKey]) || 0;
       return {
         date: label,
         dateKey,
         earning: parseFloat(obj.earning || 0),
         impressions: parseFloat(obj.impressions || 0) / 1000,
-        clicks,
         barColor: BAR_PALETTE[idx % BAR_PALETTE.length],
       };
     });
-  }, [dailyData, filterClicks.byDay]);
+  }, [dailyData]);
 
   const chartStats10 = useMemo(() => {
     if (!chartDataLast10.length) return { peakEarning: 0, peakViews: 0, total10Earning: 0, avgCpm: 0 };
@@ -648,7 +610,7 @@ function Dashboard() {
                 <h2>Performance Analytics (Last 10 Days)</h2>
                 <span>
                   {dailyData.length > 0
-                    ? 'Daily earnings, views aur clicks — ek glance me.'
+                    ? 'Daily earnings aur views — ek glance me.'
                     : 'Yahan aapke last 10 din ka chart live hoga jab traffic start hoga.'}
                 </span>
               </div>
@@ -760,7 +722,7 @@ function Dashboard() {
                         tickSize={isMobile ? 4 : 5}
                         domain={[0, 'auto']}
                         tickFormatter={activeMetric.yTick}
-                        allowDecimals={chartMetric !== 'clicks'}
+                        allowDecimals
                       />
                       <Tooltip
                         content={<CustomChartTooltip metric={chartMetric} />}
@@ -828,7 +790,7 @@ function Dashboard() {
               <div>
                 <h2>Daily Performance (Last 90 Days)</h2>
                 <span>
-                  Date-wise impressions, CPM, earning aur clicks.
+                  Date-wise impressions, CPM aur earning.
                 </span>
               </div>
               <span className={styles.badge}>Timezone: IST · Currency: USD</span>
@@ -839,7 +801,6 @@ function Dashboard() {
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Clicks</th>
                     <th>{isMobile ? 'Views' : 'Impressions'}</th>
                     <th>{isMobile ? 'CPM' : 'Daily CPM ($)'}</th>
                     <th>{isMobile ? 'Earn' : 'Daily Earning ($)'}</th>
@@ -848,11 +809,11 @@ function Dashboard() {
                 <tbody>
                   {dailyPerformanceRows.length === 0 ? (
                     <tr>
-                      <td colSpan="5" className={styles.emptyTableCell}>
+                      <td colSpan="4" className={styles.emptyTableCell}>
                         <div className={styles.guidedEmpty}>
                           <p className={styles.guidedEmptyTitle}>Abhi koi daily row nahi</p>
                           <p className={styles.guidedEmptyText}>
-                            Clicks ya impressions aate hi date-wise yahan list hogi.
+                            Impressions aate hi date-wise yahan list hogi.
                           </p>
                           <div className={styles.guideMini}>
                             <span>1. Create link</span>
@@ -872,9 +833,6 @@ function Dashboard() {
                       return (
                         <tr key={row.dateKey}>
                           <td>{cellDate}</td>
-                          <td className={row.clicks > 0 ? styles.textGreen : ''}>
-                            {formatNumber(row.clicks)}
-                          </td>
                           <td>{formatNumber(row.impressions)}</td>
                           <td>{isMobile ? `$${formatMoney(row.cpm)}` : formatMoney(row.cpm)}</td>
                           <td className={row.earning > 0 ? styles.textGreen : ''}>
@@ -890,7 +848,7 @@ function Dashboard() {
 
             <p className={styles.note}>
               {dailyPerformanceRows.length > 0
-                ? `Last ${dailyPerformanceRows.length} days · clicks live update.`
+                ? `Last ${dailyPerformanceRows.length} days · daily summary.`
                 : error
                   ? error
                   : 'Create link → share → earn. Stats auto fill honge.'}
@@ -902,10 +860,9 @@ function Dashboard() {
                 className={styles.optionBtn}
                 onClick={() => {
                   const csv = [
-                    ['Date', 'Clicks', 'Impressions', 'Daily CPM ($)', 'Daily Earning ($)'],
+                    ['Date', 'Impressions', 'Daily CPM ($)', 'Daily Earning ($)'],
                     ...dailyPerformanceRows.map((row) => [
                       formatDateLabel(row.dateKey),
-                      row.clicks,
                       row.impressions,
                       row.cpm,
                       row.earning,
@@ -930,7 +887,7 @@ function Dashboard() {
                   setCopyFeedback('');
                   try {
                     const text = dailyPerformanceRows.map((row) =>
-                      `${formatDateLabel(row.dateKey)} | Clicks: ${formatNumber(row.clicks)} | Impressions: ${formatNumber(row.impressions)} | CPM: $${formatMoney(row.cpm)} | Earning: $${formatMoney(row.earning)}`
+                      `${formatDateLabel(row.dateKey)} | Impressions: ${formatNumber(row.impressions)} | CPM: $${formatMoney(row.cpm)} | Earning: $${formatMoney(row.earning)}`
                     ).join('\n');
                     await navigator.clipboard.writeText(text);
                     setCopyFeedback('Copied!');
