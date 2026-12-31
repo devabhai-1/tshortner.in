@@ -835,14 +835,14 @@ function Dashboard() {
             </div>
 
             <div className={styles.tableWrapper}>
-              <table>
+              <table className={styles.dailyTable}>
                 <thead>
                   <tr>
                     <th>Date</th>
                     <th>Clicks</th>
-                    <th>Impressions</th>
-                    <th>Daily CPM ($)</th>
-                    <th>Daily Earning ($)</th>
+                    <th>{isMobile ? 'Views' : 'Impressions'}</th>
+                    <th>{isMobile ? 'CPM' : 'Daily CPM ($)'}</th>
+                    <th>{isMobile ? 'Earn' : 'Daily Earning ($)'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -866,19 +866,23 @@ function Dashboard() {
                       </td>
                     </tr>
                   ) : (
-                    dailyPerformanceRows.map((row) => (
-                      <tr key={row.dateKey}>
-                        <td>{formatDateLabel(row.dateKey)}</td>
-                        <td className={row.clicks > 0 ? styles.textGreen : ''}>
-                          {formatNumber(row.clicks)}
-                        </td>
-                        <td>{formatNumber(row.impressions)}</td>
-                        <td>{formatMoney(row.cpm)}</td>
-                        <td className={row.earning > 0 ? styles.textGreen : ''}>
-                          {formatMoney(row.earning)}
-                        </td>
-                      </tr>
-                    ))
+                    dailyPerformanceRows.map((row) => {
+                      const fullDate = formatDateLabel(row.dateKey);
+                      const cellDate = isMobile ? fullDate.replace(/\s+\d{4}$/, '') : fullDate;
+                      return (
+                        <tr key={row.dateKey}>
+                          <td>{cellDate}</td>
+                          <td className={row.clicks > 0 ? styles.textGreen : ''}>
+                            {formatNumber(row.clicks)}
+                          </td>
+                          <td>{formatNumber(row.impressions)}</td>
+                          <td>{isMobile ? `$${formatMoney(row.cpm)}` : formatMoney(row.cpm)}</td>
+                          <td className={row.earning > 0 ? styles.textGreen : ''}>
+                            {isMobile ? `$${formatMoney(row.earning)}` : formatMoney(row.earning)}
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
