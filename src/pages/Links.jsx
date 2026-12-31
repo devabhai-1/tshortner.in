@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { saveWebLink, formatDateFromTs } from '../firebase/utils';
+import { saveWebLink, formatDateFromTs, formatNumber } from '../firebase/utils';
 import { apiFetch } from '../utils/apiClient';
 import Layout from '../components/Layout';
 import styles from './Links.module.css';
@@ -287,13 +287,14 @@ function Links() {
                     <th>Date</th>
                     <th>Short URL</th>
                     <th>Original URL</th>
+                    <th>Impressions</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {telegramLinks.length === 0 ? (
                     <tr>
-                      <td colSpan="4" className={styles.emptyCell}>
+                      <td colSpan="5" className={styles.emptyCell}>
                         <div className={styles.guidedEmpty}>
                           <p className={styles.guidedTitle}>No Telegram links yet</p>
                           <p className={styles.guidedText}>
@@ -328,6 +329,18 @@ function Links() {
                         <td>
                           <span className={styles.urlMain} title={item.originalUrl}>
                             {item.originalUrl || 'N/A'}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            className={styles.impBadge}
+                            title={
+                              item.lastImpressionDate
+                                ? `Last daily update (${item.lastImpressionDate}): ${formatNumber(item.lastImpressions || 0)}`
+                                : 'Daily update impressions'
+                            }
+                          >
+                            {formatNumber(item.impressions || 0)}
                           </span>
                         </td>
                         <td>

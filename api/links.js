@@ -21,6 +21,56 @@ function toSortedList(raw) {
   return list;
 }
 
+function looseCodeKey(val) {
+  return String(val || '').trim().toLowerCase().replace(/--/g, '').replace(/__/g, '');
+}
+
+function sanitizeCodeKey(val) {
+  return String(val || '').trim().toLowerCase().replace(/[.#$[\]/]/g, '_');
+}
+
+function resolveItemCode(item) {
+  if (item && item.code) return String(item.code).trim();
+  const shortUrl = String(item?.shortUrl || '').split('?')[0].replace(/\/+$/, '');
+  const parts = shortUrl.split('/').filter(Boolean);
+  return parts.length ? parts[parts.length - 1].trim() : '';
+}
+
+function buildImpressionsLookup(raw) {
+  const exact = new Map();
+  const loose = new Map();
+  if (!raw || typeof raw !== 'object') return { exact, loose };
+  for (const [k, v] of Object.entries(raw)) {
+    if (!v || typeof v !== 'object') continue;
+    const norm = sanitizeCodeKey(v.code || k);
+    if (!norm) continue;
+    const entry = {
+      total: Number(v.total || 0),
+      lastDate: v.lastDate || null,
+      lastImpressions: Number(v.lastImpressions || 0),
+    };
+    exact.set(norm, entry);
+    const lk = looseCodeKey(norm);
+    if (lk && !loose.has(lk)) loose.set(lk, entry);
+  }
+  return { exact, loose };
+}
+
+function attachLinkImpressions(items, impLookup) {
+  return items.map((item) => {
+    const rawCode = resolveItemCode(item);
+    const norm = sanitizeCodeKey(rawCode);
+    const found =
+      (norm && (impLookup.exact.get(norm) || impLookup.loose.get(looseCodeKey(norm)))) || null;
+    return {
+      ...item,
+      impressions: Number(found?.total ?? item.impressions ?? 0),
+      lastImpressions: Number(found?.lastImpressions || 0),
+      lastImpressionDate: found?.lastDate || null,
+    };
+  });
+}
+
 async function updateGlobalAllLinks(code, longUrl, shortUrl, user) {
   const existing = await rtdbGet(`allLinks/${code}`, user.idToken);
   const now = Date.now();
@@ -60,16 +110,19 @@ export default async function handler(req, res) {
     const user = await verifyUser(req, res);
 
     if (req.method === 'GET') {
-      const [tgRaw, webRaw, planRaw] = await Promise.all([
+      const [tgRaw, webRaw, planRaw, impsRaw] = await Promise.all([
         rtdbGet(`users/${user.emailKey}/links/telegram/list`, user.idToken).catch(() => null),
         rtdbGet(`users/${user.emailKey}/links/website/list`, user.idToken).catch(() => null),
         rtdbGet(`users/${user.emailKey}/filterPlan`, user.idToken).catch(() => null),
+        rtdbGet(`users/${user.emailKey}/links/impressions`, user.idToken).catch(() => null),
       ]);
+
+      const impLookup = buildImpressionsLookup(impsRaw);
 
       return sendJson(res, 200, {
         ok: true,
-        telegramLinks: toSortedList(tgRaw),
-        webLinks: toSortedList(webRaw),
+        telegramLinks: attachLinkImpressions(toSortedList(tgRaw), impLookup),
+        webLinks: attachLinkImpressions(toSortedList(webRaw), impLookup),
         filterPlan: planRaw && typeof planRaw === 'object' ? planRaw : null,
       });
     }

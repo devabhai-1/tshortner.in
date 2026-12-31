@@ -488,6 +488,28 @@ tbody tr:hover {
   color: var(--text-soft);
 }
 
+.impBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.6rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  white-space: nowrap;
+}
+
+[data-theme="light"] .impBadge {
+  color: #0369a1;
+  background: rgba(0, 132, 255, 0.09);
+  border: 1px solid rgba(0, 132, 255, 0.24);
+}
+
 [data-theme="light"] .textSoft {
   color: #475569;
   font-weight: 500;
