@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { emailToKey, formatMoney, formatNumber, formatDateLabel } from '../firebase/utils';
 import { apiFetch } from '../utils/apiClient';
-import { ComposedChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import DashboardGateModals from '../components/DashboardGateModals';
@@ -18,6 +18,7 @@ const METRIC_TIP = {
 const CustomChartTooltip = ({ active, payload, label, metric }) => {
   if (active && payload && payload.length) {
     const entry = payload[0];
+    const barColor = entry.payload?.barColor || entry.color || '#3898ec';
     const m = METRIC_TIP[metric] || METRIC_TIP.earning;
     return (
       <div className={styles.customTooltip}>
@@ -29,10 +30,10 @@ const CustomChartTooltip = ({ active, payload, label, metric }) => {
         <div className={styles.tooltipBody}>
           <div className={styles.tooltipRow}>
             <div className={styles.tooltipLeft}>
-              <span className={styles.tooltipDot} style={{ backgroundColor: entry.color }}></span>
+              <span className={styles.tooltipDot} style={{ backgroundColor: barColor }}></span>
               <span className={styles.tooltipName}>{m.name}</span>
             </div>
-            <span className={styles.tooltipValue} style={{ color: entry.color }}>
+            <span className={styles.tooltipValue} style={{ color: barColor }}>
               {m.fmt(entry.value)}
             </span>
           </div>
@@ -92,22 +93,18 @@ const CHART_METRICS = [
 ];
 const CHART_METRIC_MAP = Object.fromEntries(CHART_METRICS.map((m) => [m.key, m]));
 
-const HEAT_COLORS = [
-  'rgba(148, 163, 184, 0.1)',
-  'rgba(16, 185, 129, 0.22)',
-  'rgba(16, 185, 129, 0.45)',
-  'rgba(16, 185, 129, 0.7)',
-  'rgba(52, 211, 153, 1)',
+const BAR_PALETTE = [
+  '#3898ec',
+  '#e83868',
+  '#f57f17',
+  '#84c238',
+  '#3b82f6',
+  '#ec4899',
+  '#f97316',
+  '#22c55e',
+  '#06b6d4',
+  '#8b5cf6',
 ];
-
-function heatLevel(d, maxE) {
-  if (d.earning <= 0) return d.active ? 1 : 0;
-  const r = maxE ? d.earning / maxE : 1;
-  if (r < 0.25) return 1;
-  if (r < 0.5) return 2;
-  if (r < 0.75) return 3;
-  return 4;
-}
 
 function useCountUp(target, duration = 1400) {
   const [val, setVal] = useState(0);
@@ -372,7 +369,7 @@ function Dashboard() {
   const chartDataLast10 = useMemo(() => {
     if (!dailyData.length) return [];
     const last10 = dailyData.slice(0, 10).reverse();
-    return last10.map(([dateKey, obj]) => {
+    return last10.map(([dateKey, obj], idx) => {
       const full = formatDateLabel(dateKey);
       const parts = full.split(' ');
       const label = parts.length >= 2 ? `${parts[0]} ${parts[1]}` : full;
@@ -383,6 +380,7 @@ function Dashboard() {
         earning: parseFloat(obj.earning || 0),
         impressions: parseFloat(obj.impressions || 0) / 1000,
         clicks,
+        barColor: BAR_PALETTE[idx % BAR_PALETTE.length],
       };
     });
   }, [dailyData, filterClicks.byDay]);
@@ -416,25 +414,6 @@ function Dashboard() {
     return { dir: p >= 0 ? 'up' : 'down', pct: Math.abs(p) };
   }, [chartDataLast10]);
 
-  const heatDays = useMemo(() => {
-    const byKey = new Map(dailyData.map(([k, o]) => [k, o]));
-    return Array.from({ length: 10 }, (_, i) => {
-      const dateKey = kolkataDaysAgo(9 - i);
-      const obj = byKey.get(dateKey) || {};
-      const earning = Number(obj.earning) || 0;
-      const impressions = Number(obj.impressions) || 0;
-      return {
-        dateKey,
-        active: i === 9 || earning > 0 || impressions > 0,
-        earning,
-        impressions,
-        clicks: Number(filterClicks.byDay?.[dateKey]) || 0,
-        label: dateKey.slice(8, 10),
-      };
-    });
-  }, [dailyData, filterClicks.byDay]);
-
-  const heatMax = useMemo(() => Math.max(...heatDays.map((d) => d.earning), 0), [heatDays]);
   const activeMetric = CHART_METRIC_MAP[chartMetric] || CHART_METRIC_MAP.earning;
 
   const streak = useMemo(() => {
@@ -730,109 +709,81 @@ function Dashboard() {
               </div>
             </div>
 
-            <div className={styles.heatStrip}>
-              <div className={styles.heatCells}>
-                {heatDays.map((d, i) => (
-                  <div
-                    key={d.dateKey}
-                    className={i === 9 ? `${styles.heatDay} ${styles.heatDayToday}` : styles.heatDay}
-                    title={`${d.dateKey} · $${formatMoney(d.earning)} · ${formatNumber(d.impressions)} views`}
-                  >
-                    <div
-                      className={styles.heatCell}
-                      style={{ backgroundColor: HEAT_COLORS[heatLevel(d, heatMax)] }}
-                    />
-                    <span className={styles.heatLabel}>{d.label}</span>
-                  </div>
-                ))}
-              </div>
-              <div className={styles.heatLegend} aria-hidden>
-                <span>Low</span>
-                {HEAT_COLORS.map((c, i) => (
-                  <span key={i} className={styles.heatLegendSwatch} style={{ backgroundColor: c }} />
-                ))}
-                <span>High</span>
-              </div>
-            </div>
-
             {dailyData.length > 0 ? (
               <>
                 <div className={styles.chartWrapper}>
                   <ResponsiveContainer
                     width="100%"
-                    height={isMobile ? 225 : 255}
-                    minHeight={isMobile ? 225 : 255}
+                    height={isMobile ? 235 : 265}
+                    minHeight={isMobile ? 235 : 265}
                   >
-                    <ComposedChart
+                    <BarChart
                       data={chartDataLast10}
-                      margin={{ top: 20, right: 24, left: 0, bottom: isMobile ? 24 : 16 }}
+                      margin={{ top: 18, right: 16, left: -4, bottom: isMobile ? 20 : 12 }}
+                      barCategoryGap="22%"
                     >
-                      <defs>
-                        <linearGradient id="chartMetricGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={activeMetric.color} stopOpacity={0.4} />
-                          <stop offset="60%" stopColor={activeMetric.color} stopOpacity={0.1} />
-                          <stop offset="100%" stopColor={activeMetric.color} stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
                       <CartesianGrid
-                        strokeDasharray="4 4"
+                        strokeDasharray="3 3"
                         stroke="var(--border-soft)"
-                        opacity={0.18}
+                        opacity={0.45}
                         vertical={false}
                       />
                       <XAxis
                         dataKey="date"
                         stroke="var(--text-soft)"
                         tick={{
-                          fontSize: isMobile ? 10 : 12,
-                          fill: 'var(--text-soft)',
+                          fontSize: isMobile ? 10 : 11.5,
+                          fill: 'var(--text-main)',
                           fontWeight: 600,
                         }}
-                        axisLine={{ stroke: 'var(--border-soft)', opacity: 0.4 }}
-                        tickLine={false}
+                        axisLine={{ stroke: 'var(--text-soft)', strokeWidth: 1.5 }}
+                        tickLine={{ stroke: 'var(--text-soft)', strokeWidth: 1.5 }}
+                        tickSize={5}
                         interval={0}
-                        tickMargin={10}
+                        tickMargin={8}
                       />
                       <YAxis
-                        stroke={activeMetric.color}
+                        stroke="var(--text-soft)"
                         tick={{
-                          fontSize: isMobile ? 10 : 11,
-                          fill: activeMetric.color,
-                          fontWeight: 600,
+                          fontSize: isMobile ? 10 : 11.5,
+                          fill: 'var(--text-main)',
+                          fontWeight: 700,
                         }}
-                        width={52}
-                        axisLine={false}
-                        tickLine={false}
+                        width={48}
+                        axisLine={{ stroke: 'var(--text-soft)', strokeWidth: 1.5 }}
+                        tickLine={{ stroke: 'var(--text-soft)', strokeWidth: 1.5 }}
+                        tickSize={5}
                         domain={[0, 'auto']}
                         tickFormatter={activeMetric.yTick}
                         allowDecimals={chartMetric !== 'clicks'}
                       />
                       <Tooltip
                         content={<CustomChartTooltip metric={chartMetric} />}
-                        cursor={{
-                          stroke: activeMetric.color,
-                          strokeWidth: 1.5,
-                          strokeDasharray: '4 4',
-                        }}
+                        cursor={{ fill: 'var(--accent-soft)' }}
                       />
-                      <Area
-                        type="monotone"
+                      <Bar
                         dataKey={chartMetric}
-                        fill="url(#chartMetricGradient)"
-                        stroke={activeMetric.color}
-                        strokeWidth={3}
+                        radius={[5, 5, 0, 0]}
+                        maxBarSize={42}
+                        stroke="var(--text-main)"
+                        strokeWidth={1.4}
+                        strokeOpacity={0.72}
                         isAnimationActive={chartIntro || metricAnim}
-                        animationDuration={500}
-                        dot={{ r: 4, fill: activeMetric.color, stroke: '#ffffff', strokeWidth: 1.5 }}
-                        activeDot={{ r: 7, fill: activeMetric.color, stroke: '#ffffff', strokeWidth: 3 }}
-                      />
-                    </ComposedChart>
+                        animationDuration={450}
+                      >
+                        {chartDataLast10.map((entry, idx) => (
+                          <Cell
+                            key={entry.dateKey || idx}
+                            fill={entry.barColor || BAR_PALETTE[idx % BAR_PALETTE.length]}
+                          />
+                        ))}
+                      </Bar>
+                    </BarChart>
                   </ResponsiveContainer>
                 </div>
 
                 <p className={styles.note}>
-                  {activeMetric.tag} {activeMetric.name} — last 10 din ka daily trend. Neeche heat strip me
-                  har din ki activity density dikhti hai (deep green = zyada earning).
+                  {activeMetric.tag} {activeMetric.name} — har colored bar ek din ka daily graph dikhata hai (hover/tap karke exact details dekhein).
                 </p>
               </>
             ) : (
