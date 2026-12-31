@@ -7,11 +7,17 @@
     { "source": "/link/([^/]+)", "destination": "/link-launch.html" },
     { "source": "/site/([^/]+)", "destination": "/link-launch.html" },
     {
-      "source": "/((?!\\.well-known/|app-ads\\.txt|ads\\.txt|manifest\\.json|sw\\.js|favicon|icon-|apple-touch-icon|og-image|browserconfig|site\\.webmanifest|player/|video/|link/|site/).*)",
+      "source": "/((?!\\.well-known/|api/|app-ads\\.txt|ads\\.txt|manifest\\.json|sw\\.js|favicon|icon-|apple-touch-icon|og-image|browserconfig|site\\.webmanifest|player/|video/|link/|site/).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate, private" }
+      ]
+    },
     {
       "source": "/.well-known/assetlinks.json",
       "headers": [

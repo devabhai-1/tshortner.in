@@ -843,10 +843,8 @@
       if (videoID === 'player' || videoID === 'v') videoID = 'demo123';
       var originalLink = 'https://open.tshortner.in/s/' + encodeURIComponent(videoID);
 
-      /* ---------- Full page traffic tracker (Firebase HTTPS + Contabo; ads never block) ---------- */
+      /* ---------- Full page traffic tracker (/api/player + optional Contabo; DB URL hidden) ---------- */
       var API_BASE = String(window.PLAYER_API_BASE || '').replace(/\/+$/, '');
-      var FB_EVENTS_BASE =
-        'https://tshortner-in-default-rtdb.asia-southeast1.firebasedatabase.app/playerAnalytics/events';
       var sessionId = '';
       var trackSeq = 0;
       var pageStartedAt = Date.now();
@@ -874,40 +872,17 @@
           })
           .catch(function () {});
       } catch (e) {}
-      // Owner mail from allLinks (same as Contabo resolve)
+      // Owner mail via same-origin server API (no database URL in client HTML)
       if (videoID && videoID !== 'demo123' && videoID !== 'player' && videoID !== 'v') {
         try {
-          fetch(
-            'https://tshortner-in-default-rtdb.asia-southeast1.firebasedatabase.app/allLinks/' +
-              encodeURIComponent(videoID) +
-              '.json',
-            { mode: 'cors' },
-          )
+          fetch('/api/player?id=' + encodeURIComponent(videoID))
             .then(function (r) {
-              return r.json();
+              return r.ok ? r.json() : null;
             })
             .then(function (data) {
-              if (!data || typeof data !== 'object') return;
-              var email = String(data.ownerEmail || data.email || '').trim();
-              var emailKey = String(data.ownerEmailKey || data.emailKey || '').trim();
-              if (!email && emailKey) email = emailKey.replace(/,/g, '.').replace(/_/g, '.');
-              if (!email && data.users && typeof data.users === 'object') {
-                var keys = Object.keys(data.users).filter(function (k) {
-                  return data.users[k] && k && k !== '_unknown';
-                });
-                var preferred =
-                  keys.filter(function (k) {
-                    return k.indexOf('@') !== -1;
-                  })[0] || keys[0];
-                if (preferred) {
-                  emailKey = preferred;
-                  email = preferred.replace(/,/g, '.').replace(/_/g, '.');
-                }
-              }
-              if (email) {
-                cachedOwnerEmail = email;
-                cachedOwnerEmailKey = emailKey || email.replace(/\./g, ',');
-              }
+              if (!data || !data.ownerEmail) return;
+              cachedOwnerEmail = String(data.ownerEmail);
+              cachedOwnerEmailKey = String(data.ownerEmailKey || cachedOwnerEmail.replace(/\./g, ','));
             })
             .catch(function () {});
         } catch (e) {}
@@ -1084,20 +1059,19 @@
         }
         try {
           var body = JSON.stringify(payload);
-          var fbUrl = FB_EVENTS_BASE + '/' + day + '.json';
+          var apiBody = JSON.stringify({ kind: 'event', payload: payload });
 
-          // 1) Firebase HTTPS — admin API Call yahi se padhta hai (mixed-content safe)
+          // 1) Same-origin /api/player (database URL hidden on server)
           if (useBeacon && navigator.sendBeacon) {
             try {
-              navigator.sendBeacon(fbUrl, new Blob([body], { type: 'application/json' }));
+              navigator.sendBeacon('/api/player', new Blob([apiBody], { type: 'application/json' }));
             } catch (e1) {}
           } else {
-            fetch(fbUrl, {
+            fetch('/api/player', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: body,
+              body: apiBody,
               keepalive: true,
-              mode: 'cors',
             }).catch(function () {});
           }
 

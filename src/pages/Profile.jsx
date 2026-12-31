@@ -1,16 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ref, get, set } from 'firebase/database';
-import { updateProfile } from 'firebase/auth';
-import { auth, db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import { emailToKey } from '../firebase/utils';
+import { apiFetch } from '../utils/apiClient';
 import { COUNTRIES } from '../data/countries';
 import Layout from '../components/Layout';
 import styles from './Profile.module.css';
 
 function Profile() {
-  const { user } = useAuth();
+  const { user, refreshSession } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
@@ -24,29 +21,9 @@ function Profile() {
       if (!user?.email) return;
 
       try {
-        const emailKey = emailToKey(user.email);
-        const profileRef = ref(db, 'users/' + emailKey + '/profile');
-        const snap = await get(profileRef);
+        const res = await apiFetch('/api/profile');
+        const profileData = res.profile || {};
 
-        let profileData;
-
-        if (!snap.exists()) {
-          // agar profile node nahi hai to ek default create kar dete hain (EXACT same as HTML)
-          const now = Date.now();
-          profileData = {
-            name: user.displayName || user.email || "User",
-            email: user.email,
-            country: "IN",
-            uid: user.uid,
-            createdAt: now,
-            lastLogin: now
-          };
-          await set(profileRef, profileData);
-        } else {
-          profileData = snap.val() || {};
-        }
-
-        // form fill (EXACT same as HTML)
         const nameVal = profileData.name || user.displayName || (user.email ? user.email.split("@")[0] : "User");
         const emailVal = profileData.email || user.email;
         const countryVal = profileData.country || "IN";
@@ -80,30 +57,13 @@ function Profile() {
     }
 
     try {
-      const emailKey = emailToKey(user.email);
-      const profileRef = ref(db, 'users/' + emailKey + '/profile');
-      const now = Date.now();
+      await apiFetch('/api/profile', {
+        method: 'PUT',
+        body: { name: nameVal, country },
+      });
 
-      // existing data merge ke liye pehle current fetch (EXACT same as HTML)
-      const snap = await get(profileRef);
-      const old = snap.exists() ? snap.val() : {};
-
-      const payload = {
-        ...old,
-        name: nameVal,
-        country,
-        email: old.email || user.email,
-        uid: old.uid || user.uid,
-        lastLogin: now
-      };
-
-      await set(profileRef, payload);
-
-      // auth displayName bhi update kar dete hain (optional) - EXACT same as HTML
-      try {
-        await updateProfile(auth.currentUser, { displayName: nameVal });
-      } catch (e) {
-        console.warn("updateProfile failed:", e);
+      if (refreshSession) {
+        await refreshSession();
       }
 
       setNote("Profile successfully updated.");

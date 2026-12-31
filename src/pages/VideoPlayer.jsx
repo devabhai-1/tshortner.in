@@ -1,18 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { db as fdb } from '../firebase/config';
-import { ref, runTransaction, update as fbUpdate } from 'firebase/database';
 import styles from './VideoPlayer.module.css';
-
-// Firebase — analytics + owner (bot se save hota hai: allLinks/<id>)
-const FB_BASE = 'https://tshortner-in-default-rtdb.asia-southeast1.firebasedatabase.app';
-const ALL_LINKS_BASE = `${FB_BASE}/allLinks`;
-const FB_EVENTS_BASE = `${FB_BASE}/playerAnalytics/events`;
-const VIDEOS_BASE = `${FB_BASE}/playerAnalytics/videos`;
-
-function utcDateKey() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function isValidId(id) {
   return /^[a-zA-Z0-9_-]{1,128}$/.test(String(id || '').trim());
@@ -32,7 +20,6 @@ export default function VideoPlayer() {
   const sessionRef = useRef('');
   const seqRef = useRef(0);
 
-  // Session id (reference player ke sath same key)
   useEffect(() => {
     try {
       let sid = sessionStorage.getItem('ts_player_sid') || '';
@@ -66,62 +53,60 @@ export default function VideoPlayer() {
       timeOnPageMs: Date.now() - startRef.current,
       meta: meta || {},
     };
-    const url = `${FB_EVENTS_BASE}/${nowIso.slice(0, 10)}.json`;
-    const body = JSON.stringify(payload);
+    const body = JSON.stringify({ kind: 'event', payload });
     if (useBeacon && navigator.sendBeacon) {
       try {
-        navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+        navigator.sendBeacon('/api/player', new Blob([body], { type: 'application/json' }));
         return;
       } catch (e) { /* fall through */ }
     }
-    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: !!useBeacon, mode: 'cors' }).catch(() => {});
+    fetch('/api/player', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      keepalive: !!useBeacon,
+    }).catch(() => {});
   };
 
-  // Video stats — har user (session) se exactly ek baar count hota hai:
-  // page open (view) par 1, click (play/install) par 1. Admin panel /video-views
-  // me playerAnalytics/videos/{date}/{id} se padhta hai.
   const viewCountedRef = useRef(false);
   const clickCountedRef = useRef(false);
   const recordVideo = (kind) => {
-    if (!validId || !fdb) return;
+    if (!validId) return;
     if (kind === 'view' ? viewCountedRef.current : clickCountedRef.current) return;
-    if (kind === 'view') viewCountedRef.current = true; else clickCountedRef.current = true;
-    const dayKey = utcDateKey();
-    const node = ref(fdb, `${VIDEOS_BASE}/${dayKey}/${encodeURIComponent(validId)}`);
-    runTransaction(node.child(kind === 'view' ? 'views' : 'clicks'), (v) => (v || 0) + 1).catch(() => {});
-    const upd = {};
-    if (kind === 'view') upd['viewedSessions/' + sessionRef.current] = 1;
-    else upd['clickSessions/' + sessionRef.current] = 1;
-    if (ownerEmail) upd['owners/' + ownerEmail.replace(/\./g, ',')] = 1;
-    fbUpdate(node, upd).catch(() => {});
+    if (kind === 'view') viewCountedRef.current = true;
+    else clickCountedRef.current = true;
+    fetch('/api/player', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'video',
+        id: validId,
+        eventKind: kind,
+        sessionId: sessionRef.current,
+        ownerEmail,
+      }),
+      keepalive: true,
+    }).catch(() => {});
   };
 
-  // allLinks/<id> → owner email (analytics ke liye; video browser me nahi khulti)
+  // Owner email lookup via server API (database URL never exposed)
   useEffect(() => {
     if (!validId) return;
-    fetch(`${ALL_LINKS_BASE}/${encodeURIComponent(validId)}.json`, { mode: 'cors' })
-      .then((r) => r.json())
+    fetch(`/api/player?id=${encodeURIComponent(validId)}`)
+      .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (!data || typeof data !== 'object') return;
-        let email = String(data.ownerEmail || data.email || '').trim();
-        let emailKey = String(data.ownerEmailKey || data.emailKey || '').trim();
-        if (!email && emailKey) email = emailKey.replace(/,/g, '.').replace(/_/g, '.');
-        if (!email && data.users && typeof data.users === 'object') {
-          const keys = Object.keys(data.users).filter((k) => data.users[k] && k && k !== '_unknown');
-          const preferred = keys.find((k) => k.indexOf('@') !== -1) || keys[0];
-          if (preferred) email = preferred.replace(/,/g, '.').replace(/_/g, '.');
-        }
-        if (email) setOwnerEmail(email);
+        if (data && data.ownerEmail) setOwnerEmail(String(data.ownerEmail));
       })
       .catch(() => {});
   }, [validId]);
 
-  // Page lifecycle events
   useEffect(() => {
     if (!validId) return;
     track('page_view', { path: location.pathname });
     recordVideo('view');
-    const onHide = () => { if (document.visibilityState === 'hidden') track('visibility', { state: 'hidden' }); };
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') track('visibility', { state: 'hidden' });
+    };
     const onLeave = () => track('unload', { reason: 'pagehide' }, true);
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onLeave);
@@ -134,15 +119,12 @@ export default function VideoPlayer() {
 
   const isAndroid = /android/i.test(navigator.userAgent || '');
 
-  // Android: TURANT deep-link background me fire karo. App installed hai toh
-  // khud takeover ho jayegi. Koi second/countdown NAHI.
   useEffect(() => {
     if (!isAndroid || !validId) return undefined;
     window.location.href = `tshortner://video/${encodeURIComponent(validId)}`;
     return undefined;
   }, [isAndroid, validId]);
 
-  // "Play Video" = T-Player app me kholo (deep-link). Browser me video NAHI.
   const playInApp = () => {
     track('play_click', { via: 'play_btn' }, true);
     recordVideo('click');

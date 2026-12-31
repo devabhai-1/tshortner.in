@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { db } from '../firebase/config';
-import { ref, get } from 'firebase/database';
-import { emailToKey, getOrCreateReferralCode, formatMoney } from '../firebase/utils';
+import { formatMoney } from '../firebase/utils';
+import { apiFetch } from '../utils/apiClient';
 import styles from './Auth.module.css';
 import rStyles from './Refrel.module.css';
 
@@ -14,40 +13,25 @@ function Refrel() {
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const loadStats = useCallback(async (c) => {
+  const loadReferralDashboard = useCallback(async () => {
     try {
-      const snap = await get(ref(db, "referrals/" + c));
-      if (!snap.exists()) { setReferrals([]); return; }
-      const users = snap.val().users || {};
-      const entries = Object.entries(users).map(([ek, v]) => ({
-        ek,
-        email: (v && v.email) || ek.replace(/,/g, "."),
-        createdAt: (v && v.createdAt) || null,
-      }));
-
-      // Fetch each referred user's totalEarning (10% commission)
-      const earningSnaps = await Promise.all(entries.map((e) =>
-        get(ref(db, "users/" + e.ek + "/dashboard/totalEarning"))
-      ));
-      setReferrals(entries.map((e, i) => ({
-        ...e,
-        totalEarning: earningSnaps[i] ? Number(earningSnaps[i].val()) || 0 : 0,
-      })));
+      const res = await apiFetch('/api/referrals');
+      setCode(res.code || '');
+      setReferrals(Array.isArray(res.referrals) ? res.referrals : []);
     } catch {
+      setCode('');
       setReferrals([]);
     }
   }, []);
 
   useEffect(() => {
-    if (!user) { setCode(''); setReferrals(null); return; }
-    (async () => {
-      try {
-        const c = await getOrCreateReferralCode(user);
-        setCode(c);
-        await loadStats(c);
-      } catch { setCode(''); }
-    })();
-  }, [user, loadStats]);
+    if (!user) {
+      setCode('');
+      setReferrals(null);
+      return;
+    }
+    loadReferralDashboard();
+  }, [user, loadReferralDashboard]);
 
   const referralLink = code ? `https://tshortner.in/signup?ref=${code}` : '';
 
@@ -62,9 +46,13 @@ function Refrel() {
 
   const handleLogin = async () => {
     setLoading(true);
-    try { await googleLogin(); }
-    catch (err) { console.error('Refrel Google login failed:', err); }
-    finally { setLoading(false); }
+    try {
+      await googleLogin();
+    } catch (err) {
+      console.error('Refrel Google login failed:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

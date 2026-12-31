@@ -1,9 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { ref, get, update, onValue } from 'firebase/database';
-import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import { emailToKey, formatMoney, formatNumber, formatDateLabel, ensureUserNode } from '../firebase/utils';
+import { emailToKey, formatMoney, formatNumber, formatDateLabel } from '../firebase/utils';
+import { apiFetch } from '../utils/apiClient';
 import { ComposedChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -203,48 +202,24 @@ function Dashboard() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const loadDashboardData = async () => {
       if (!user?.email) return;
 
       try {
-        const email = user.email;
-        const emailKey = emailToKey(email);
+        const emailKey = emailToKey(user.email);
+        const res = await apiFetch('/api/dashboard');
+        if (!active) return;
 
-        const userRef = ref(db, 'users/' + emailKey);
-        const snap = await get(userRef);
-
-        if (!snap.exists()) {
-          // Naya user (e.g. Google se) — RTDB node abhi create nahi hua tha
-          // (popup sign-in node-create se tez ho jata hai). Yahan node banao
-          // — jisme $1 welcome bonus bhi credit hota hai — phir dobara load karo.
-          let healed = false;
-          try {
-            await ensureUserNode(user);
-            healed = true; // "new" ho ya "existing" — dono me node ab exist karta hai
-          } catch (healErr) {
-            console.warn('Dashboard self-heal nahi ho paya:', healErr);
-          }
-          if (healed) {
-            loadDashboardData();
-            return;
-          }
-          setError('Aapke account ka dashboard abhi ready nahi hai — thodi der baad dobara try karo.');
-          setProfileChecked(true);
-          setLoading(false);
-          return;
-        }
-
-        const data = snap.val() || {};
-        const profile = data.profile || {};
+        const profile = res.profile || {};
         const savedTg = String(profile.telegramUsername || '').trim();
         setTelegramUsername(savedTg);
         setTplayerNameInput(String(profile.tplayerName || '').trim());
         setProfileChecked(true);
-        const dash = data.dashboard || {};
-        const wallet = data.wallet || {};
+        const dash = res.dashboard || {};
+        const wallet = res.wallet || {};
         const dailyMap = dash.daily || {};
 
-        // Set stats (EXACT same as HTML)
         setStats({
           dailyEarning: dash.dailyEarning || 0,
           dailyCPM: dash.dailyCPM || 0,
@@ -269,30 +244,24 @@ function Dashboard() {
         } catch { /* ignore */ }
         setShowWelcomeBonusBanner(wbVal > 0 && !hasExistingAccount && !dismissedWb);
 
-        // Process daily data (EXACT same as HTML)
         const entries = Object.entries(dailyMap);
         if (entries.length) {
-          // Sort desc by date key (latest upar) - same as HTML
           entries.sort((a, b) => (a[0] < b[0] ? 1 : -1));
-          
-          // Maximum 90 entries (same as HTML)
           const list = entries.slice(0, 90);
           setDailyData(list);
-
-          // Yesterday earning (2nd entry agar hai) - same as HTML
-          if (list.length > 1) {
-            setYesterdayEarning(list[1][1].earning || 0);
-          } else {
-            setYesterdayEarning(0);
-          }
+          setYesterdayEarning(list.length > 1 ? (list[1][1].earning || 0) : 0);
         } else {
           setDailyData([]);
           setYesterdayEarning(0);
         }
 
-        console.log('✅ Dashboard data loaded from RTDB');
+        if (res.filterClicks) setFilterClicks(res.filterClicks);
+        if (res.videoViews) setVideoViews(res.videoViews);
+        setMonetizationPaused(Boolean(res.monetizationPaused));
+
         setLoading(false);
       } catch (err) {
+        if (!active) return;
         console.error('Dashboard load error:', err);
         setError('Dashboard load nahi ho paya — thodi der baad dobara try karo.');
         setProfileChecked(true);
@@ -301,122 +270,60 @@ function Dashboard() {
     };
 
     loadDashboardData();
+    return () => { active = false; };
   }, [user]);
 
-  // Live /t/ clicks only (filter bot short links) — not /x or /v
+  // Periodic live sync (/api/dashboard?action=live) for filterClicks, videoViews & monetization status
   useEffect(() => {
-    if (!user?.email) return undefined;
-    const emailKey = emailToKey(user.email);
-    const clicksRef = ref(db, `users/${emailKey}/filterClicks`);
+    if (!user?.email) {
+      setMonetizationPaused(false);
+      return undefined;
+    }
+    let active = true;
     let lastTotal = -1;
-    const unsub = onValue(clicksRef, (snap) => {
-      const v = snap.val() || {};
-      const today = kolkataDaysAgo(0);
-      const byDay = v.daily && typeof v.daily === 'object' ? v.daily : {};
-      const total = Number(v.total) || 0;
-      const daily = Number(byDay[today]) || 0;
-      setFilterClicks({
-        total,
-        daily,
-        updatedAt: Number(v.updatedAt) || 0,
-        byDay,
-      });
-      if (lastTotal >= 0 && total > lastTotal) {
-        setFilterClickPulse(true);
-        window.setTimeout(() => setFilterClickPulse(false), 900);
-      }
-      lastTotal = total;
-    });
-    return () => unsub();
-  }, [user?.email]);
 
-  // T-Player video views — /video/<id> page ke writers (playerAnalytics/videos)
-  // se user ki APNI links ke views/clicks (owner = is emailKey ke saath likhi gayi).
-  useEffect(() => {
-    if (!user?.email) return undefined;
-    const emailKey = emailToKey(user.email);
-    const unsubscribe = onValue(ref(db, 'playerAnalytics/videos'), (snap) => {
-      const data = snap.val() || {};
-      let totalViews = 0;
-      let totalClicks = 0;
-      let users = 0;
-      const perLink = [];
-      const dateKeys = Object.keys(data).sort();
-      const lastDay = dateKeys[dateKeys.length - 1] || '';
-      for (const d of dateKeys) {
-        const day = data[d] || {};
-        for (const id in day) {
-          const node = day[id] || {};
-          if (!node.owners || !node.owners[emailKey]) continue; // sirf user ki link
-          const views = Number(node.views) || 0;
-          const clicks = Number(node.clicks) || 0;
-          totalViews += views;
-          totalClicks += clicks;
-          perLink.push({ id, views: views, clicks: clicks });
-          if (d === lastDay) {
-            users += Object.keys(node.viewedSessions || {}).length;
+    const refreshLive = async () => {
+      try {
+        const res = await apiFetch('/api/dashboard?action=live');
+        if (!active) return;
+        if (res.filterClicks) {
+          const nextTotal = Number(res.filterClicks.total) || 0;
+          setFilterClicks(res.filterClicks);
+          if (lastTotal >= 0 && nextTotal > lastTotal) {
+            setFilterClickPulse(true);
+            window.setTimeout(() => setFilterClickPulse(false), 900);
           }
+          lastTotal = nextTotal;
         }
+        if (res.videoViews) setVideoViews(res.videoViews);
+        const paused = Boolean(res.monetizationPaused);
+        setMonetizationPaused((prev) => {
+          if (!prev && paused) setPausedPopupDismissed(false);
+          return paused;
+        });
+      } catch {
+        /* ignore transient poll failures */
       }
-      perLink.sort((a, b) => b.views - a.views);
-      const todayNode = data[lastDay] || {};
-      let tv = 0; let tc = 0;
-      for (const id in todayNode) {
-        const node = todayNode[id] || {};
-        if (node.owners && node.owners[emailKey]) {
-          tv += Number(node.views) || 0;
-          tc += Number(node.clicks) || 0;
-        }
-      }
-      setVideoViews({
-        totalViews: totalViews,
-        totalClicks: totalClicks,
-        todayViews: tv,
-        todayClicks: tc,
-        users: users,
-        links: perLink,
-        updatedAt: Date.now(),
-      });
-    });
-    return () => unsubscribe();
+    };
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refreshLive();
+    }, 20000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, [user?.email]);
 
   useEffect(() => {
     if (!user?.email) return undefined;
-    const emailKey = emailToKey(user.email);
     const days = COUNTRY_RANGES.find((item) => item.id === countryRange)?.days || 1;
     let stop = false;
     setCountriesLoading(true);
     (async () => {
       try {
-        const dates = Array.from({ length: days }, (_, index) => kolkataDaysAgo(index));
-        const snaps = await Promise.all(
-          dates.map((day) => get(ref(db, `realtimeTraffic/days/${day}/emails/${emailKey}/byCountry`))),
-        );
-        const totals = new Map();
-        snaps.forEach((snap) => {
-          const node = snap.val();
-          if (!node || typeof node !== 'object') return;
-          Object.entries(node).forEach(([code, row]) => {
-            if (!row || typeof row !== 'object') return;
-            const hits = Number(row.hits) || 0;
-            if (!hits) return;
-            const current = totals.get(code) || { code, name: row.country || row.name || code, hits: 0 };
-            current.hits += hits;
-            current.name = row.country || row.name || current.name;
-            totals.set(code, current);
-          });
-        });
-        const sum = Array.from(totals.values()).reduce((total, row) => total + row.hits, 0);
-        const ranked = Array.from(totals.values())
-          .sort((a, b) => b.hits - a.hits)
-          .slice(0, 7)
-          .map((row) => ({
-            code: row.code,
-            name: row.name,
-            pct: sum ? Math.round((row.hits / sum) * 1000) / 10 : 0,
-          }));
-        if (!stop) setTopCountries(ranked);
+        const res = await apiFetch(`/api/dashboard?action=countries&days=${days}`);
+        if (!stop) setTopCountries(Array.isArray(res.topCountries) ? res.topCountries : []);
       } catch (err) {
         console.error('Country share load error:', err);
         if (!stop) setTopCountries([]);
@@ -429,59 +336,6 @@ function Dashboard() {
     };
   }, [user, countryRange]);
 
-  // Listen to /x/ Route Control mode for current user — if 'original', show Monetization Paused popup
-  useEffect(() => {
-    if (!user?.email) {
-      setMonetizationPaused(false);
-      return undefined;
-    }
-    const emailKey = emailToKey(user.email);
-    let mailMode = null;
-    let defaultMode = 'short';
-
-    const syncPaused = () => {
-      const effective = String(mailMode || defaultMode || 'short').trim().toLowerCase();
-      const paused = effective === 'original';
-      setMonetizationPaused((prev) => {
-        if (!prev && paused) {
-          setPausedPopupDismissed(false);
-        }
-        return paused;
-      });
-    };
-
-    const unsubMail = onValue(
-      ref(db, `xRouteConfig/mails/${emailKey}`),
-      (snap) => {
-        const val = snap.val();
-        mailMode = val && val.mode ? String(val.mode).trim().toLowerCase() : null;
-        syncPaused();
-      },
-      () => {
-        mailMode = null;
-        syncPaused();
-      },
-    );
-
-    const unsubDef = onValue(
-      ref(db, 'xRouteConfig/defaultMode'),
-      (snap) => {
-        const val = snap.val();
-        defaultMode = val ? String(val).trim().toLowerCase() : 'short';
-        syncPaused();
-      },
-      () => {
-        defaultMode = 'short';
-        syncPaused();
-      },
-    );
-
-    return () => {
-      unsubMail();
-      unsubDef();
-    };
-  }, [user?.email]);
-
   const dismissWelcomeBanner = useCallback(async () => {
     setShowWelcomeBonusBanner(false);
     if (!user?.email) return;
@@ -490,7 +344,7 @@ function Dashboard() {
       localStorage.setItem('ts_wb_seen_' + emailKey, '1');
     } catch { /* ignore */ }
     try {
-      await update(ref(db, `users/${emailKey}/profile`), { welcomeBonusSeen: true });
+      await apiFetch('/api/dashboard', { method: 'PATCH', body: { action: 'dismissWelcome' } });
     } catch { /* ignore */ }
   }, [user?.email]);
 
@@ -501,9 +355,9 @@ function Dashboard() {
     setTplayerNameSaving(true);
     setTplayerNameMsg('');
     try {
-      const emailKey = emailToKey(user.email);
-      await update(ref(db, `users/${emailKey}/profile`), {
-        tplayerName: clean,
+      await apiFetch('/api/dashboard', {
+        method: 'PATCH',
+        body: { action: 'saveTplayerName', tplayerName: clean },
       });
       setTplayerNameMsg(
         clean
@@ -524,11 +378,9 @@ function Dashboard() {
   const handleSaveTelegram = useCallback(
     async (username) => {
       if (!user?.email) throw new Error('Login required');
-      const emailKey = emailToKey(user.email);
-      const now = Date.now();
-      await update(ref(db, `users/${emailKey}/profile`), {
-        telegramUsername: username,
-        telegramUsernameAt: now,
+      await apiFetch('/api/dashboard', {
+        method: 'PATCH',
+        body: { action: 'saveTelegram', telegramUsername: username },
       });
       setTelegramUsername(username);
     },

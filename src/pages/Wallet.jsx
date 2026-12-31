@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
-import { ref, get, push, set, update } from 'firebase/database';
-import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import { emailToKey, formatMoney, formatDateFromTs } from '../firebase/utils';
+import { formatMoney, formatDateFromTs } from '../firebase/utils';
+import { apiFetch } from '../utils/apiClient';
 import { COUNTRIES } from '../data/countries';
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -59,48 +58,22 @@ function Wallet() {
     return "Pending";
   };
 
-  const loadWallet = async (emailKey) => {
-    const walletRef = ref(db, "users/" + emailKey + "/wallet");
-    const snap = await get(walletRef);
-
-    if (!snap.exists()) {
-      setWalletState({
-        currentBalance: 0,
-        pendingBalance: 0,
-        totalWithdrawn: 0
-      });
-      setHistory([]);
-      return;
-    }
-
-    const data = snap.val() || {};
-    const current = Number(data.currentBalance || 0);
-    
+  const applyWalletPayload = (res) => {
+    const ws = res?.walletState || {};
     setWalletState({
-      currentBalance: current,
-      pendingBalance: Number(data.pendingBalance || 0),
-      totalWithdrawn: Number(data.totalWithdrawn || 0)
+      currentBalance: Number(ws.currentBalance || 0),
+      pendingBalance: Number(ws.pendingBalance || 0),
+      totalWithdrawn: Number(ws.totalWithdrawn || 0),
     });
-
-    // Process history
-    const rawReq = data.withdrawalRequests;
-    let list = [];
-
-    if (rawReq) {
-      if (Array.isArray(rawReq)) {
-        list = rawReq.filter(Boolean);
-      } else if (typeof rawReq === "object") {
-        list = Object.values(rawReq);
-      }
+    setHistory(Array.isArray(res?.history) ? res.history : []);
+    if (res?.paymentDetails && typeof res.paymentDetails === 'object') {
+      setPaymentDetails(res.paymentDetails);
     }
+  };
 
-    list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    setHistory(list);
-
-    const savedPd = data.paymentDetails;
-    if (savedPd && typeof savedPd === 'object') {
-      setPaymentDetails(savedPd);
-    }
+  const loadWallet = async () => {
+    const res = await apiFetch('/api/wallet');
+    applyWalletPayload(res);
   };
 
   const [payoutCountry, setPayoutCountry] = useState('IN');
@@ -124,9 +97,8 @@ function Wallet() {
 
   useEffect(() => {
     if (!user?.email) return;
-    const emailKey = emailToKey(user.email);
     setWalletError('');
-    loadWallet(emailKey)
+    loadWallet()
       .then(() => setLoading(false))
       .catch((err) => {
         console.error('Wallet load error:', err);
@@ -198,76 +170,33 @@ function Wallet() {
     setSubmitting(true);
 
     try {
-      const emailKey = emailToKey(user.email);
-
-      let requestAmount = amountVal;
-      let deductedAmount = amountVal;
-      let fee = 0;
-
-      const feeRate = METHOD_FEES[useMethod] || 0;
-      if (feeRate > 0) {
-        fee = Math.round(amountVal * feeRate * 100) / 100;
-        requestAmount = Math.round((amountVal - fee) * 100) / 100;
-      }
-
-      const newCurrent = walletState.currentBalance - deductedAmount;
-      const newPending = walletState.pendingBalance + requestAmount;
-
-      const reqRef = ref(db, "users/" + emailKey + "/wallet/withdrawalRequests");
-      const newRef = push(reqRef);
-
-      const item = {
-        id: newRef.key,
-        createdAt: Date.now(),
-        currency: "USD",
-        status: "pending",
-        amount: requestAmount,
-        originalAmount: deductedAmount,
-        feeAmount: fee,
-        feePercent: feeRate * 100,
-        method: useMethod,
-        country: payoutCountry,
-        account: useMethod === 'Bank' ? `${accountHolderName.trim()} - ${bankName.trim()}` : account.trim(),
-        ...(useMethod === 'Bank' && {
-          bankName: bankName.trim(),
-          accountNumber: accountNumber.trim(),
-          ifscCode: ifscCode.trim(),
-          accountHolderName: accountHolderName.trim()
-        })
-      };
-
-      await set(newRef, item);
-
-      const walletRef = ref(db, "users/" + emailKey + "/wallet");
-      await update(walletRef, {
-        currentBalance: newCurrent,
-        pendingBalance: newPending,
-        paymentDetails: {
-          country: payoutCountry,
+      const res = await apiFetch('/api/wallet', {
+        method: 'POST',
+        body: {
+          amount: amountVal,
           method: useMethod,
-          account: account.trim(),
-          bankName: bankName.trim(),
-          accountNumber: accountNumber.trim(),
-          ifscCode: ifscCode.trim(),
-          accountHolderName: accountHolderName.trim(),
-          updatedAt: Date.now()
-        }
+          country: payoutCountry,
+          account,
+          bankName,
+          accountNumber,
+          ifscCode,
+          accountHolderName,
+        },
       });
 
-      await loadWallet(emailKey);
+      applyWalletPayload(res);
 
       setWithdrawNote("Request submit ho gayi. Admin approve karega to status Pending → Paid ho jayega.");
 
-      const accountDisplay = useMethod === 'Bank'
-        ? `${accountHolderName.trim()} - ${bankName.trim()}`
-        : account.trim();
+      const sub = res.submitted || {};
+      const nextCurrent = Number(res.walletState?.currentBalance || 0);
       setFormSuccess(
-        `Submitted · deducted $${formatMoney(deductedAmount)}` +
-          (feeRate > 0 ? ` · pending me jayega $${formatMoney(requestAmount)}` : '') +
-          ` · ${useMethod} · ${accountDisplay}`,
+        `Submitted · deducted $${formatMoney(sub.deductedAmount ?? amountVal)}` +
+          ((sub.feeRate || 0) > 0 ? ` · pending me jayega $${formatMoney(sub.requestAmount)}` : '') +
+          ` · ${sub.method || useMethod} · ${sub.accountDisplay || account.trim()}`,
       );
 
-      setAmount(walletState.currentBalance > 0 ? formatMoney(walletState.currentBalance) : '0.00');
+      setAmount(nextCurrent > 0 ? formatMoney(nextCurrent) : '0.00');
       if (useMethod === 'Bank') {
         setBankName('');
         setAccountNumber('');
@@ -279,7 +208,11 @@ function Wallet() {
       
     } catch (err) {
       console.error(err);
-      setFormError("Withdraw request save nahi hui — thodi der baad dobara try karo.");
+      if (err?.data?.field === 'amount') {
+        setAmountError(err.message);
+      } else {
+        setFormError(err?.message || "Withdraw request save nahi hui — thodi der baad dobara try karo.");
+      }
     }
 
     setSubmitting(false);

@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { ref, get, set } from 'firebase/database';
-import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import { emailToKey, saveWebLink, formatDateFromTs } from '../firebase/utils';
+import { saveWebLink, formatDateFromTs } from '../firebase/utils';
+import { apiFetch } from '../utils/apiClient';
 import Layout from '../components/Layout';
 import styles from './Links.module.css';
 
@@ -38,52 +37,17 @@ function Links() {
     return match ? match[1] : null;
   };
 
-  const loadTelegramLinks = async (emailKey) => {
-    const listRef = ref(db, 'users/' + emailKey + '/links/telegram/list');
-    const snap = await get(listRef);
-
-    if (!snap.exists()) {
-      return [];
-    }
-
-    const data = snap.val() || {};
-    const entries = Object.values(data);
-    entries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    return entries;
-  };
-
-  const loadWebLinks = async (emailKey) => {
-    const listRef = ref(db, 'users/' + emailKey + '/links/website/list');
-    const snap = await get(listRef);
-
-    if (!snap.exists()) {
-      return [];
-    }
-
-    const data = snap.val() || {};
-    const entries = Object.values(data);
-    entries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    return entries;
-  };
-
   useEffect(() => {
     const loadData = async () => {
       if (!user?.email) return;
 
       try {
-        const emailKey = emailToKey(user.email);
-        const [tgLinks, webLinksData, planSnap] = await Promise.all([
-          loadTelegramLinks(emailKey),
-          loadWebLinks(emailKey),
-          get(ref(db, 'users/' + emailKey + '/filterPlan'))
-        ]);
-
-        setTelegramLinks(tgLinks);
-        setWebLinks(webLinksData);
-        if (planSnap.exists()) {
-          const plan = planSnap.val() || {};
-          setPlanEnabled(!!plan.enabled);
-          setPlanUrl(String(plan.url || plan.link || ''));
+        const res = await apiFetch('/api/links');
+        setTelegramLinks(Array.isArray(res.telegramLinks) ? res.telegramLinks : []);
+        setWebLinks(Array.isArray(res.webLinks) ? res.webLinks : []);
+        if (res.filterPlan && typeof res.filterPlan === 'object') {
+          setPlanEnabled(!!res.filterPlan.enabled);
+          setPlanUrl(String(res.filterPlan.url || res.filterPlan.link || ''));
         }
         setLoadError('');
       } catch (err) {
@@ -119,9 +83,8 @@ function Links() {
     setSubmitting(true);
 
     try {
-      const emailKey = emailToKey(user.email);
       const { item, alreadyExists } = await saveWebLink(
-        emailKey,
+        '',
         user.email,
         longUrl,
         code,
@@ -358,16 +321,14 @@ function Links() {
                 return;
               }
               try {
-                const emailKey = emailToKey(user.email);
-                await set(ref(db, 'users/' + emailKey + '/filterPlan'), {
-                  enabled: !!planEnabled,
-                  url: urlVal,
-                  updatedAt: Date.now(),
+                await apiFetch('/api/links', {
+                  method: 'POST',
+                  body: { action: 'savePlan', enabled: !!planEnabled, url: urlVal },
                 });
                 setPlanNote('Plan saved.');
               } catch (err) {
                 console.error(err);
-                setPlanNote('Plan save nahi hua — thodi der baad dobara try karo.');
+                setPlanNote(err?.message || 'Plan save nahi hua — thodi der baad dobara try karo.');
               }
               setPlanSaving(false);
             }}

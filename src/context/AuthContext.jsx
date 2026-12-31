@@ -1,16 +1,5 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-import { 
-  onAuthStateChanged, 
-  signOut,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  updateProfile,
-  GoogleAuthProvider,
-  signInWithPopup
-} from 'firebase/auth';
-import { ref, get, onValue } from 'firebase/database';
-import { auth, db } from '../firebase/config';
-import { emailToKey, ensureUserNode, createUserNode, attachReferralCode } from '../firebase/utils';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { apiFetch } from '../utils/apiClient';
 
 const AuthContext = createContext();
 
@@ -32,100 +21,153 @@ export function AuthProvider({ children }) {
     } catch { /* ignore */ }
   };
 
-  useEffect(() => {
-    let unsubBan = null;
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (unsubBan) {
-        unsubBan();
-        unsubBan = null;
-      }
-      setUser(currentUser);
-      
-      if (currentUser) {
+  const refreshSession = useCallback(async () => {
+    try {
+      const res = await apiFetch('/api/auth');
+      if (res.authenticated && res.user) {
         markAccountBrowserFlag();
-        // Get user name from Firebase DB
-        const emailKey = emailToKey(currentUser.email);
-        unsubBan = onValue(
-          ref(db, 'xRouteConfig/banned/' + emailKey),
-          (banSnap) => {
-            const val = banSnap.val();
-            setBanInfo(val && val.banned !== false ? val : null);
-          },
-          () => setBanInfo(null),
-        );
-        try {
-          const userRef = ref(db, "users/" + emailKey + "/profile");
-          const snap = await get(userRef);
-          if (snap.exists()) {
-            const profile = snap.val();
-            setUserName(profile.name || currentUser.displayName || currentUser.email.split('@')[0]);
-          } else {
-            setUserName(currentUser.displayName || currentUser.email.split('@')[0]);
-          }
-        } catch (err) {
-          setUserName(currentUser.displayName || currentUser.email.split('@')[0]);
-        }
-      } else {
-        setUserName('');
-        setBanInfo(null);
+        setUser(res.user);
+        setBanInfo(res.banInfo || null);
+        setUserName(res.userName || res.user.displayName || res.user.email.split('@')[0]);
+        return res;
       }
-      
-      setLoading(false);
-    });
-
-    return () => {
-      if (unsubBan) unsubBan();
-      unsubscribe();
-    };
+      setUser(null);
+      setUserName('');
+      setBanInfo(null);
+      return null;
+    } catch {
+      return null;
+    }
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      await refreshSession();
+      if (active) setLoading(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [refreshSession]);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshSession();
+      }
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [user, refreshSession]);
+
   const login = async (email, password) => {
-    // Step 1: Sign in with email/password
-    const cred = await signInWithEmailAndPassword(auth, email, password);
-    const user = cred.user;
-
-    // Step 2: Ensure user node exists in RTDB (creates if missing, updates lastLogin if exists)
-    await ensureUserNode(user);
-
-    console.log('✅ Login complete - User node ensured in RTDB');
-    return user;
+    const res = await apiFetch('/api/auth', {
+      method: 'POST',
+      body: { action: 'login', email, password },
+    });
+    markAccountBrowserFlag();
+    setUser(res.user);
+    setBanInfo(res.banInfo || null);
+    setUserName(res.userName || res.user?.displayName || '');
+    return res.user;
   };
 
   const signup = async (email, password, name, refCode) => {
-    // Step 1: Create auth user
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    const user = cred.user;
-
-    // Step 2: Update displayName
-    await updateProfile(user, { displayName: name });
-
-    // Step 3: Create RTDB node (EXACT same as HTML)
-    await createUserNode(user, name);
-
-    // Step 4: Attach referral code (if any)
-    if (refCode) {
-      try { await attachReferralCode(user, refCode); } catch (e) { console.warn('Referral attach failed:', e); }
-    }
-
-    console.log('✅ Signup complete - User and database node created');
-    return user;
+    const res = await apiFetch('/api/auth', {
+      method: 'POST',
+      body: { action: 'signup', email, password, name, refCode },
+    });
+    markAccountBrowserFlag();
+    setUser(res.user);
+    setBanInfo(null);
+    setUserName(res.userName || name || '');
+    return res.user;
   };
 
-  const googleLogin = async (refCode) => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-    const cred = await signInWithPopup(auth, provider);
-    const mode = await ensureUserNode(cred.user);
+  const googleLogin = (refCode) => {
+    return new Promise((resolve, reject) => {
+      const w = 500;
+      const h = 620;
+      const left = Math.max(0, Math.round((window.screen.width - w) / 2));
+      const top = Math.max(0, Math.round((window.screen.height - h) / 2));
+      const url = `/api/auth?action=googleStart${refCode ? `&ref=${encodeURIComponent(refCode)}` : ''}`;
 
-    if (refCode && mode === "new") {
-      try { await attachReferralCode(cred.user, refCode); } catch (e) { console.warn('Referral attach failed:', e); }
-    }
+      const popup = window.open(
+        url,
+        'ts_google_login',
+        `width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,status=no`,
+      );
 
-    return { user: cred.user, mode };
+      if (!popup) {
+        // Popup blocked (e.g. mobile in-app browser) — direct redirect fallback
+        window.location.href = url;
+        return;
+      }
+
+      let finished = false;
+      const cleanup = () => {
+        window.removeEventListener('message', onMessage);
+        clearInterval(closeTimer);
+      };
+
+      const finishSuccess = async (mode) => {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        const session = await refreshSession();
+        if (session && session.user) {
+          resolve({ user: session.user, mode: mode || 'existing' });
+        } else {
+          const err = new Error('Google login complete nahi ho paya.');
+          err.code = 'auth/popup-closed-by-user';
+          reject(err);
+        }
+      };
+
+      const finishError = (msg, code = 'auth/popup-closed-by-user') => {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        const err = new Error(msg || 'Google login failed.');
+        err.code = code;
+        reject(err);
+      };
+
+      const onMessage = async (event) => {
+        if (event.origin !== window.location.origin) return;
+        const data = event.data;
+        if (!data || data.type !== 'ts_auth_done') return;
+        if (data.ok) {
+          await finishSuccess(data.mode);
+        } else {
+          finishError(data.error || 'Google login failed.');
+        }
+      };
+
+      window.addEventListener('message', onMessage);
+
+      const closeTimer = setInterval(async () => {
+        if (popup.closed && !finished) {
+          // Give message a moment or verify if session cookie was set before close
+          const session = await refreshSession();
+          if (session && session.user) {
+            finishSuccess('existing');
+          } else {
+            finishError('Popup closed. Dobara try karein.', 'auth/popup-closed-by-user');
+          }
+        }
+      }, 500);
+    });
   };
 
   const logout = async () => {
-    await signOut(auth);
+    try {
+      await apiFetch('/api/auth', { method: 'POST', body: { action: 'logout' } });
+    } catch { /* ignore */ }
+    setUser(null);
+    setUserName('');
+    setBanInfo(null);
   };
 
   const value = {
@@ -136,12 +178,9 @@ export function AuthProvider({ children }) {
     login,
     signup,
     googleLogin,
-    logout
+    logout,
+    refreshSession,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
