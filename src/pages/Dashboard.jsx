@@ -151,26 +151,12 @@ function Dashboard() {
   const [showWelcomeBonusBanner, setShowWelcomeBonusBanner] = useState(false);
   const [monetizationPaused, setMonetizationPaused] = useState(false);
   const [pausedPopupDismissed, setPausedPopupDismissed] = useState(false);
-  const [tplayerNameInput, setTplayerNameInput] = useState('');
-  const [tplayerNameSaving, setTplayerNameSaving] = useState(false);
-  const [tplayerNameMsg, setTplayerNameMsg] = useState('');
   const [filterClicks, setFilterClicks] = useState({
     total: 0,
     daily: 0,
     updatedAt: 0,
     byDay: {},
   });
-  // T-Player /video/<id> ke views/clicks (playerAnalytics/videos, writers se)
-  const [videoViews, setVideoViews] = useState({
-    totalViews: 0,
-    totalClicks: 0,
-    todayViews: 0,
-    todayClicks: 0,
-    users: 0,
-    links: [],
-    updatedAt: 0,
-  });
-  const [filterClickPulse, setFilterClickPulse] = useState(false);
   const [chartMetric, setChartMetric] = useState('earning');
   const [chartIntro, setChartIntro] = useState(true);
   const [metricAnim, setMetricAnim] = useState(false);
@@ -214,7 +200,6 @@ function Dashboard() {
         const profile = res.profile || {};
         const savedTg = String(profile.telegramUsername || '').trim();
         setTelegramUsername(savedTg);
-        setTplayerNameInput(String(profile.tplayerName || '').trim());
         setProfileChecked(true);
         const dash = res.dashboard || {};
         const wallet = res.wallet || {};
@@ -256,7 +241,6 @@ function Dashboard() {
         }
 
         if (res.filterClicks) setFilterClicks(res.filterClicks);
-        if (res.videoViews) setVideoViews(res.videoViews);
         setMonetizationPaused(Boolean(res.monetizationPaused));
 
         setLoading(false);
@@ -273,29 +257,21 @@ function Dashboard() {
     return () => { active = false; };
   }, [user]);
 
-  // Periodic live sync (/api/dashboard?action=live) for filterClicks, videoViews & monetization status
+  // Periodic live sync (/api/dashboard?action=live) for filterClicks & monetization status
   useEffect(() => {
     if (!user?.email) {
       setMonetizationPaused(false);
       return undefined;
     }
     let active = true;
-    let lastTotal = -1;
 
     const refreshLive = async () => {
       try {
         const res = await apiFetch('/api/dashboard?action=live');
         if (!active) return;
         if (res.filterClicks) {
-          const nextTotal = Number(res.filterClicks.total) || 0;
           setFilterClicks(res.filterClicks);
-          if (lastTotal >= 0 && nextTotal > lastTotal) {
-            setFilterClickPulse(true);
-            window.setTimeout(() => setFilterClickPulse(false), 900);
-          }
-          lastTotal = nextTotal;
         }
-        if (res.videoViews) setVideoViews(res.videoViews);
         const paused = Boolean(res.monetizationPaused);
         setMonetizationPaused((prev) => {
           if (!prev && paused) setPausedPopupDismissed(false);
@@ -347,30 +323,6 @@ function Dashboard() {
       await apiFetch('/api/dashboard', { method: 'PATCH', body: { action: 'dismissWelcome' } });
     } catch { /* ignore */ }
   }, [user?.email]);
-
-  const saveTplayerName = useCallback(async (e) => {
-    e?.preventDefault();
-    if (!user?.email) return;
-    const clean = String(tplayerNameInput || '').trim().slice(0, 40);
-    setTplayerNameSaving(true);
-    setTplayerNameMsg('');
-    try {
-      await apiFetch('/api/dashboard', {
-        method: 'PATCH',
-        body: { action: 'saveTplayerName', tplayerName: clean },
-      });
-      setTplayerNameMsg(
-        clean
-          ? `Saved! App me ab "${clean}" dikhega.`
-          : 'Cleared! App me ab default User number dikhega.',
-      );
-      setTimeout(() => setTplayerNameMsg(''), 3500);
-    } catch {
-      setTplayerNameMsg('Save fail ho gaya — dobara try karo.');
-    } finally {
-      setTplayerNameSaving(false);
-    }
-  }, [user?.email, tplayerNameInput]);
 
   const needsTelegram = profileChecked && !telegramUsername;
 
@@ -550,32 +502,6 @@ function Dashboard() {
           </p>
         </aside>
 
-        <section className={styles.tplayerNameCard} aria-labelledby="tplayer-name-heading">
-          <div className={styles.tplayerNameHead}>
-            <div>
-              <h2 id="tplayer-name-heading">📱 T-Player Profile Name</h2>
-              <p>
-                App ke <code>/link/</code> profile par aapka naam yahan se dikhega. Khali rakhne par default{' '}
-                <strong>User 1, User 2...</strong> dikhta hai (aapka email kabhi show nahi hota).
-              </p>
-            </div>
-          </div>
-          <form onSubmit={saveTplayerName} className={styles.tplayerNameForm}>
-            <input
-              type="text"
-              maxLength={40}
-              placeholder="Apna T-Player display name likho (e.g. Movie Hub)"
-              value={tplayerNameInput}
-              onChange={(e) => setTplayerNameInput(e.target.value)}
-              disabled={tplayerNameSaving}
-            />
-            <button type="submit" disabled={tplayerNameSaving}>
-              {tplayerNameSaving ? 'Saving…' : 'Save Name'}
-            </button>
-          </form>
-          {tplayerNameMsg ? <p className={styles.tplayerNameMsg}>{tplayerNameMsg}</p> : null}
-        </section>
-
         {showWelcomeBonusBanner && welcomeBonus > 0 && (
           <div className={styles.welcomeBanner}>
             <div className={styles.welcomeBannerCoin}>
@@ -598,88 +524,6 @@ function Dashboard() {
         )}
 
         {error && <div className={styles.error}>{error}</div>}
-
-        {/* /t/ clicks — filter bot only (live) */}
-        <section
-          className={`${styles.tClicksCard}${filterClickPulse ? ` ${styles.tClicksPulse}` : ''}`}
-          aria-labelledby="t-clicks-heading"
-        >
-          <div className={styles.tClicksHead}>
-            <div>
-              <p className={styles.planEyebrow}>Live traffic</p>
-              <h2 id="t-clicks-heading">Short link clicks</h2>
-              <p className={styles.tClicksLead}>
-                Aapke short links par aaye clicks — live update hote rehte hain.
-              </p>
-            </div>
-            <span className={styles.tClicksLive} aria-live="polite">
-              <span className={styles.tClicksLiveDot} aria-hidden />
-              Live
-            </span>
-          </div>
-          <div className={styles.tClicksGrid}>
-            <div className={styles.tClicksStat}>
-              <span className={styles.tClicksLabel}>Today</span>
-              <strong className={styles.tClicksValue}>{formatNumber(filterClicks.daily)}</strong>
-              <span className={styles.tClicksSub}>Clicks today (IST)</span>
-            </div>
-            <div className={styles.tClicksStat}>
-              <span className={styles.tClicksLabel}>All time</span>
-              <strong className={styles.tClicksValue}>{formatNumber(filterClicks.total)}</strong>
-              <span className={styles.tClicksSub}>Clicks since start</span>
-            </div>
-          </div>
-          <p className={styles.tClicksFoot}>
-            Date-wise clicks neeche <strong>Daily Performance (90 days)</strong> table me live
-            update hote rehte hain.
-          </p>
-        </section>
-
-        {/* T-Player video views — aapki links ke /video/<id> page views + app clicks */}
-        <section className={`${styles.tClicksCard} ${styles.videoViewsCard}`} aria-labelledby="v-views-heading">
-          <div className={styles.tClicksHead}>
-            <div>
-              <p className={styles.planEyebrow}>T-Player</p>
-              <h2 id="v-views-heading">Video views</h2>
-              <p className={styles.tClicksLead}>
-                Aapki links par T-Player (/video/) se aaye views aur app clicks — live update hote rehte hain.
-              </p>
-            </div>
-            <span className={styles.tClicksLive} aria-live="polite">
-              <span className={styles.tClicksLiveDot} aria-hidden />
-              Live
-            </span>
-          </div>
-          <div className={styles.tClicksGrid}>
-            <div className={styles.tClicksStat}>
-              <span className={styles.tClicksLabel}>Today</span>
-              <strong className={styles.tClicksValue}>{formatNumber(videoViews.todayViews)}</strong>
-              <span className={styles.tClicksSub}>Views today · {formatNumber(videoViews.todayClicks)} clicks</span>
-            </div>
-            <div className={styles.tClicksStat}>
-              <span className={styles.tClicksLabel}>All time</span>
-              <strong className={styles.tClicksValue}>{formatNumber(videoViews.totalViews)}</strong>
-              <span className={styles.tClicksSub}>{formatNumber(videoViews.totalClicks)} app clicks · {formatNumber(videoViews.users)} users aaj</span>
-            </div>
-          </div>
-          {videoViews.links.length ? (
-            <div className={styles.vvLinksList}>
-              {videoViews.links.slice(0, 6).map((l) => (
-                <div key={l.id} className={styles.vvLinkRow}>
-                  <code className={styles.vvLinkId}>/{l.id}</code>
-                  <span className={styles.vvLinkMeta}>👁 {formatNumber(l.views)} · ⚡ {formatNumber(l.clicks)}</span>
-                </div>
-              ))}
-              {videoViews.links.length > 6 ? (
-                <p className={styles.vvMore}>+ {videoViews.links.length - 6} aur links</p>
-              ) : null}
-            </div>
-          ) : (
-            <p className={styles.tClicksFoot}>
-              Abhi aapki koi link par T-Player view nahi aaya. Koi video link share karega to yahan live dikhega.
-            </p>
-          )}
-        </section>
 
         {/* HERO EARNING CARD — premium centerpiece */}
         <section className={styles.heroCard}>
