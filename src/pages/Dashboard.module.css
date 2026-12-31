@@ -773,7 +773,8 @@
 .chartWrapper :global(.recharts-wrapper) {
   font-family: inherit;
   width: 100% !important;
-  min-width: 100%;
+  min-width: 0 !important;
+  max-width: 100% !important;
 }
 
 .chartWrapper :global(.recharts-surface) {
@@ -795,16 +796,16 @@
   filter: drop-shadow(0 2px 4px rgba(96, 165, 250, 0.2));
 }
 
-/* Mobile Chart - allow horizontal scroll only on small screens */
+/* Mobile Chart - fit all 10 bars cleanly inside viewport with zero horizontal swipe */
 @media (max-width: 768px) {
   .chartWrapper {
-    min-height: 225px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    min-height: 220px;
+    overflow: hidden;
   }
 
   .chartWrapper :global(.recharts-wrapper) {
-    min-width: 480px;
+    min-width: 0 !important;
+    width: 100% !important;
   }
 }
 

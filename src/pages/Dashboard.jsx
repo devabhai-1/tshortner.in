@@ -714,13 +714,17 @@ function Dashboard() {
                 <div className={styles.chartWrapper}>
                   <ResponsiveContainer
                     width="100%"
-                    height={isMobile ? 235 : 265}
-                    minHeight={isMobile ? 235 : 265}
+                    height={isMobile ? 220 : 265}
+                    minHeight={isMobile ? 220 : 265}
                   >
                     <BarChart
                       data={chartDataLast10}
-                      margin={{ top: 18, right: 16, left: -4, bottom: isMobile ? 20 : 12 }}
-                      barCategoryGap="22%"
+                      margin={
+                        isMobile
+                          ? { top: 12, right: 6, left: -12, bottom: 4 }
+                          : { top: 18, right: 16, left: -4, bottom: 12 }
+                      }
+                      barCategoryGap={isMobile ? '18%' : '22%'}
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
@@ -736,23 +740,24 @@ function Dashboard() {
                           fill: 'var(--text-main)',
                           fontWeight: 600,
                         }}
+                        tickFormatter={(val) => (isMobile ? String(val).split(' ')[0] : val)}
                         axisLine={{ stroke: 'var(--text-soft)', strokeWidth: 1.5 }}
                         tickLine={{ stroke: 'var(--text-soft)', strokeWidth: 1.5 }}
-                        tickSize={5}
+                        tickSize={isMobile ? 4 : 5}
                         interval={0}
-                        tickMargin={8}
+                        tickMargin={isMobile ? 5 : 8}
                       />
                       <YAxis
                         stroke="var(--text-soft)"
                         tick={{
-                          fontSize: isMobile ? 10 : 11.5,
+                          fontSize: isMobile ? 9.5 : 11.5,
                           fill: 'var(--text-main)',
                           fontWeight: 700,
                         }}
-                        width={48}
+                        width={isMobile ? 40 : 48}
                         axisLine={{ stroke: 'var(--text-soft)', strokeWidth: 1.5 }}
                         tickLine={{ stroke: 'var(--text-soft)', strokeWidth: 1.5 }}
-                        tickSize={5}
+                        tickSize={isMobile ? 4 : 5}
                         domain={[0, 'auto']}
                         tickFormatter={activeMetric.yTick}
                         allowDecimals={chartMetric !== 'clicks'}
@@ -764,7 +769,7 @@ function Dashboard() {
                       <Bar
                         dataKey={chartMetric}
                         radius={[5, 5, 0, 0]}
-                        maxBarSize={42}
+                        maxBarSize={isMobile ? 22 : 42}
                         stroke="var(--text-main)"
                         strokeWidth={1.4}
                         strokeOpacity={0.72}
