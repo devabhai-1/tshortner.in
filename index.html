@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     
     <!-- Viewport - Mobile & Desktop Optimization -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover, user-scalable=yes" />
     
     <!-- Primary Meta Tags -->
     <title>TShortner — URL Shortener &amp; Earning Panel</title>
@@ -15,7 +15,7 @@
     <meta name="robots" content="index, follow" />
     
     <!-- Theme Color for Mobile Browsers -->
-    <meta name="theme-color" content="#0084FF" />
+    <meta name="theme-color" id="metaThemeColor" content="#f1f5fb" />
     <meta name="msapplication-TileColor" content="#0084FF" />
     <meta name="msapplication-TileImage" content="/icon-144x144.png" />
     <meta name="msapplication-config" content="/browserconfig.xml" />
@@ -64,11 +64,13 @@
     <!-- Disable Auto Translate (Optional) -->
     <meta name="google" content="notranslate" />
     
-    <!-- Prevent FOUC (Flash of Unstyled Content) — theme match karta hai -->
+    <!-- Prevent FOUC (Flash of Unstyled Content) — theme & Android status bar match -->
     <script>
       try {
         var t = localStorage.getItem('theme') || 'light';
         document.documentElement.setAttribute('data-theme', t);
+        var tc = document.getElementById('metaThemeColor');
+        if (tc) tc.setAttribute('content', t === 'dark' ? '#060913' : '#f1f5fb');
       } catch (e) {}
     </script>
     <style>
@@ -78,7 +80,7 @@
         padding: 0;
         background-color: #f1f5fb;
         color: #09111f;
-        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
+        font-family: 'SF Pro Text', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
       }

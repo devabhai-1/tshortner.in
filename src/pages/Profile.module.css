@@ -471,7 +471,7 @@
   border-color: rgba(0, 132, 255, 0.6);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 840px), (hover: none) and (pointer: coarse) and (max-width: 960px) {
   .mainInner {
     padding: 0;
     max-width: 100%;

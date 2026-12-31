@@ -127,7 +127,7 @@ function Dashboard() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 840);
   const [telegramUsername, setTelegramUsername] = useState('');
   const [profileChecked, setProfileChecked] = useState(false);
   const [stats, setStats] = useState({
@@ -175,10 +175,10 @@ function Dashboard() {
     setMetricAnim(true);
   };
 
-  // Handle window resize for mobile detection
+  // Handle window resize for mobile detection (iPhone + Android parity)
   useEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
+      setIsMobile(window.innerWidth <= 840);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);

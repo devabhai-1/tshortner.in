@@ -10,17 +10,20 @@ export function ThemeProvider({ children }) {
   // Default to 'light' (silver/white) theme for first-time users
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('theme');
-    return saved || 'light'; // Default to light theme
+    return saved || 'light';
   });
 
   useEffect(() => {
-    // Apply theme to document
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#060913' : '#f1f5fb');
+    }
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme(prev => prev === 'light' ? 'dark' : 'light');
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
 
   return (
@@ -29,4 +32,3 @@ export function ThemeProvider({ children }) {
     </ThemeContext.Provider>
   );
 }
-

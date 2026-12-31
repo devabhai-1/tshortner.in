@@ -2211,8 +2211,8 @@ tbody tr:hover {
   }
 }
 
-/* Mobile (<= 768px): remove outer side card boxes; divide sections cleanly with horizontal lines */
-@media (max-width: 768px) {
+/* Mobile (iPhone & Android): remove outer side card boxes; divide sections cleanly with horizontal lines */
+@media (max-width: 840px), (hover: none) and (pointer: coarse) and (max-width: 960px) {
   .pageTitle {
     padding: 0.25rem 0.9rem 0.85rem;
     margin-bottom: 0;
