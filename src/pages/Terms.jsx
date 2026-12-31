@@ -89,8 +89,8 @@ function Terms() {
         <section>
           <h2>8. Changes to Terms</h2>
           <p>
-            Hum ye terms kabhi bhi update kar sakte hain. Major changes ke liye
-            email notification bhejenge. Continued use matlab terms accept karna.
+            Hum ye terms kabhi bhi update kar sakte hain. Major changes ki updates
+            Telegram channel par share ki jayengi. Continued use matlab terms accept karna.
           </p>
         </section>
 
@@ -106,8 +106,15 @@ function Terms() {
           <h2>10. Contact & Dispute Resolution</h2>
           <p>
             Questions ya disputes ke liye contact karo:<br />
-            Email: support@example.com<br />
-            Telegram: @your_support_channel
+            Telegram ID:{' '}
+            <a href="https://t.me/TShortner_team" target="_blank" rel="noopener noreferrer">
+              @TShortner_team
+            </a>
+            <br />
+            Telegram Channel:{' '}
+            <a href="https://t.me/Tshortner" target="_blank" rel="noopener noreferrer">
+              t.me/Tshortner
+            </a>
           </p>
           <p>
             Serious disputes arbitration ke through resolve honge.

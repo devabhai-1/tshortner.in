@@ -79,8 +79,8 @@ function Privacy() {
         <section>
           <h2>7. Changes to This Policy</h2>
           <p>
-            Hum ye privacy policy kabhi bhi update kar sakte hain. Major changes ke
-            liye email notification bhejenge.
+            Hum ye privacy policy kabhi bhi update kar sakte hain. Major changes ki
+            updates Telegram channel par share ki jayengi.
           </p>
         </section>
 
@@ -88,8 +88,15 @@ function Privacy() {
           <h2>8. Contact Us</h2>
           <p>
             Privacy concerns ke liye contact karo:<br />
-            Email: support@example.com<br />
-            Telegram: @your_support_channel
+            Telegram ID:{' '}
+            <a href="https://t.me/TShortner_team" target="_blank" rel="noopener noreferrer">
+              @TShortner_team
+            </a>
+            <br />
+            Telegram Channel:{' '}
+            <a href="https://t.me/Tshortner" target="_blank" rel="noopener noreferrer">
+              t.me/Tshortner
+            </a>
           </p>
         </section>
 
